@@ -1,0 +1,92 @@
+name: rename-folders
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/rename-folders.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  rename:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Rename 4-worksheet to 7-worksheet and 5-Quiz to 8-Quiz via Git trees API
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 - << 'PY'
+          import json, os, urllib.request, urllib.error, time
+
+          REPO = os.environ['REPO']
+          TOKEN = os.environ['GH_TOKEN']
+          API = f'https://api.github.com/repos/{REPO}'
+
+          def call(method, path, body=None):
+              req = urllib.request.Request(API + path, method=method,
+                  data=json.dumps(body).encode() if body is not None else None,
+                  headers={'Authorization': f'Bearer {TOKEN}',
+                           'Accept': 'application/vnd.github+json',
+                           'Content-Type': 'application/json',
+                           'User-Agent': 'rename-folders'})
+              for attempt in range(5):
+                  try:
+                      with urllib.request.urlopen(req, timeout=120) as r:
+                          return json.load(r)
+                  except urllib.error.HTTPError as e:
+                      if e.code in (502, 503, 504) and attempt < 4:
+                          print('retry', method, path, e.code, 'attempt', attempt + 1)
+                          time.sleep(10 * (attempt + 1))
+                          continue
+                      raise
+
+          head = call('GET', '/git/ref/heads/main')['object']['sha']
+          print('head', head)
+          tree = call('GET', '/git/trees/main?recursive=1')
+          assert not tree.get('truncated')
+          blobs = [e for e in tree['tree'] if e['type'] == 'blob']
+          print('blobs before', len(blobs))
+
+          RENAMES = {'4-worksheet': '7-worksheet', '5-Quiz': '8-Quiz'}
+          WORKFLOW = '.github/workflows/rename-folders.yml'
+
+          entries, seen, renamed = [], {}, 0
+          for e in blobs:
+              if e['path'] == WORKFLOW:
+                  continue
+              parts = [RENAMES.get(p, p) for p in e['path'].split('/')]
+              n = '/'.join(parts)
+              if n != e['path']:
+                  renamed += 1
+              assert n not in seen, f'collision: {n}'
+              seen[n] = e['path']
+              entries.append({'path': n, 'mode': e['mode'], 'type': 'blob', 'sha': e['sha']})
+
+          assert not any('/4-worksheet/' in p or p.endswith('/4-worksheet') for p in seen)
+          assert not any('/5-Quiz/' in p or p.endswith('/5-Quiz') for p in seen)
+          print('blobs after', len(entries), 'renamed files', renamed)
+          assert len(entries) == len(blobs) - 1
+
+          entries.sort(key=lambda e: e['path'])
+          base, BATCH = None, 700
+          for i in range(0, len(entries), BATCH):
+              body = {'tree': entries[i:i + BATCH]}
+              if base:
+                  body['base_tree'] = base
+              base = call('POST', '/git/trees', body)['sha']
+              print('batch', i // BATCH + 1, 'tree', base)
+
+          check = call('GET', f'/git/trees/{base}?recursive=1')
+          assert not check.get('truncated')
+          got = {e['path']: e['sha'] for e in check['tree'] if e['type'] == 'blob'}
+          want = {e['path']: e['sha'] for e in entries}
+          assert got == want, f'tree mismatch: got {len(got)} want {len(want)}'
+          print('tree verified', len(got), 'files')
+
+          commit = call('POST', '/git/commits', {
+              'message': 'Rename 4-worksheet to 7-worksheet and 5-Quiz to 8-Quiz everywhere',
+              'tree': base, 'parents': [head]})
+          print('new commit', commit['sha'])
+          call('PATCH', '/git/refs/heads/main', {'sha': commit['sha'], 'force': False})
+          print('main updated to', commit['sha'])
+          PY
