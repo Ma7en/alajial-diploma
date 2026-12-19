@@ -16,7 +16,7 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           python3 - << 'PY'
-          import json, os, urllib.request, sys
+          import json, os, urllib.request, urllib.error, sys, time
 
           REPO = os.environ['REPO']
           TOKEN = os.environ['GH_TOKEN']
@@ -29,8 +29,16 @@ jobs:
                            'Accept': 'application/vnd.github+json',
                            'Content-Type': 'application/json',
                            'User-Agent': 'restructure-diploma'})
-              with urllib.request.urlopen(req, timeout=120) as r:
-                  return json.load(r)
+              for attempt in range(5):
+                  try:
+                      with urllib.request.urlopen(req, timeout=120) as r:
+                          return json.load(r)
+                  except urllib.error.HTTPError as e:
+                      if e.code in (502, 503, 504) and attempt < 4:
+                          print('retry', method, path, e.code, 'attempt', attempt + 1)
+                          time.sleep(10 * (attempt + 1))
+                          continue
+                      raise
 
           ref = call('GET', '/git/ref/heads/main')
           head = ref['object']['sha']
@@ -74,8 +82,25 @@ jobs:
           print('blobs after', len(entries), 'moved', moved)
           assert len(entries) == len(blobs) - 1, 'count mismatch (only workflow file should drop)'
 
-          new_tree = call('POST', '/git/trees', {'tree': entries})
+          # build the tree in batches (one huge request gets a 502)
+          entries.sort(key=lambda e: e['path'])
+          base = None
+          BATCH = 700
+          for i in range(0, len(entries), BATCH):
+              body = {'tree': entries[i:i + BATCH]}
+              if base:
+                  body['base_tree'] = base
+              base = call('POST', '/git/trees', body)['sha']
+              print('batch', i // BATCH + 1, 'tree', base)
+          new_tree = {'sha': base}
           print('new tree', new_tree['sha'])
+          # verify the built tree matches the plan exactly before committing
+          check = call('GET', f"/git/trees/{base}?recursive=1")
+          assert not check.get('truncated')
+          got = {e['path']: e['sha'] for e in check['tree'] if e['type'] == 'blob'}
+          want = {e['path']: e['sha'] for e in entries}
+          assert got == want, f'tree mismatch: got {len(got)} want {len(want)}'
+          print('tree verified', len(got), 'files')
           commit = call('POST', '/git/commits', {
               'message': 'Restructure: move 1-2025-2026 to root, grades 1-7 into 1-first-semester, remove 0-all',
               'tree': new_tree['sha'], 'parents': [head]})
