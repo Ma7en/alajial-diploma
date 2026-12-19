@@ -1,0 +1,85 @@
+name: restructure-diploma
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/restructure-diploma.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  restructure:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Move folders via Git trees API (no file transfer)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 - << 'PY'
+          import json, os, urllib.request, sys
+
+          REPO = os.environ['REPO']
+          TOKEN = os.environ['GH_TOKEN']
+          API = f'https://api.github.com/repos/{REPO}'
+
+          def call(method, path, body=None):
+              req = urllib.request.Request(API + path, method=method,
+                  data=json.dumps(body).encode() if body is not None else None,
+                  headers={'Authorization': f'Bearer {TOKEN}',
+                           'Accept': 'application/vnd.github+json',
+                           'Content-Type': 'application/json',
+                           'User-Agent': 'restructure-diploma'})
+              with urllib.request.urlopen(req, timeout=120) as r:
+                  return json.load(r)
+
+          ref = call('GET', '/git/ref/heads/main')
+          head = ref['object']['sha']
+          print('head', head)
+
+          tree = call('GET', '/git/trees/main?recursive=1')
+          assert not tree.get('truncated'), 'tree truncated, aborting'
+          blobs = [e for e in tree['tree'] if e['type'] == 'blob']
+          print('blobs before', len(blobs))
+
+          GRADES = [f'{i}-G-{i}' for i in range(1, 8)]
+          WORKFLOW = '.github/workflows/restructure-diploma.yml'
+
+          def newpath(p):
+              if p == WORKFLOW:
+                  return None  # self-remove
+              if p.startswith('0-all/1-2025-2026/'):
+                  return p[len('0-all/'):]
+              if p.startswith('0-all/'):
+                  # lone file directly under 0-all: preserve inside 1-2025-2026
+                  return '1-2025-2026/' + p[len('0-all/'):]
+              if p.split('/')[0] in GRADES:
+                  return '1-2025-2026/1-first-semester/' + p
+              return p
+
+          entries, seen = [], {}
+          for e in blobs:
+              n = newpath(e['path'])
+              if n is None:
+                  continue
+              assert n not in seen, f'collision: {n}'
+              seen[n] = e['path']
+              entries.append({'path': n, 'mode': e['mode'], 'type': 'blob', 'sha': e['sha']})
+
+          # safety checks before writing anything
+          assert not any(p.startswith('0-all/') for p in seen), '0-all remains'
+          for g in GRADES + [f'{i}-G-{i}' for i in range(8, 13)]:
+              assert any(p.startswith(f'1-2025-2026/1-first-semester/{g}/') for p in seen), f'missing {g} in first semester'
+          assert any(p.startswith('1-2025-2026/2-second-semester/') for p in seen)
+          moved = sum(1 for n, o in seen.items() if n != o)
+          print('blobs after', len(entries), 'moved', moved)
+          assert len(entries) == len(blobs) - 1, 'count mismatch (only workflow file should drop)'
+
+          new_tree = call('POST', '/git/trees', {'tree': entries})
+          print('new tree', new_tree['sha'])
+          commit = call('POST', '/git/commits', {
+              'message': 'Restructure: move 1-2025-2026 to root, grades 1-7 into 1-first-semester, remove 0-all',
+              'tree': new_tree['sha'], 'parents': [head]})
+          print('new commit', commit['sha'])
+          call('PATCH', '/git/refs/heads/main', {'sha': commit['sha'], 'force': False})
+          print('main updated to', commit['sha'])
+          PY
