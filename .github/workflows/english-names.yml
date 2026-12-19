@@ -1,0 +1,129 @@
+name: english-names
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/english-names.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  rename:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Arabic names to English and spaces to hyphens via Git trees API
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 - << 'PY'
+          import json, os, re, urllib.request, urllib.error, time
+
+          REPO = os.environ['REPO']; TOKEN = os.environ['GH_TOKEN']
+          API = f'https://api.github.com/repos/{REPO}'
+
+          def call(method, path, body=None):
+              req = urllib.request.Request(API + path, method=method,
+                  data=json.dumps(body).encode() if body is not None else None,
+                  headers={'Authorization': f'Bearer {TOKEN}',
+                           'Accept': 'application/vnd.github+json',
+                           'Content-Type': 'application/json',
+                           'User-Agent': 'english-names'})
+              for attempt in range(5):
+                  try:
+                      with urllib.request.urlopen(req, timeout=120) as r:
+                          return json.load(r)
+                  except urllib.error.HTTPError as e:
+                      if e.code in (502, 503, 504) and attempt < 4:
+                          print('retry', method, path, e.code); time.sleep(10 * (attempt + 1)); continue
+                      raise
+
+          # exact Arabic segment -> English segment (already hyphenated)
+          SEG = {
+            'الحاجة إلى الحاسوب _ Need of Computers.pdf': 'Need-of-Computers.pdf',
+            'تفكير الولد, المحاضرة, طالب, حضور الطبقة؛ تبدأ المحاضرة PNG صورة للتحميل مجانا.jpeg': 'Boy-Thinking-Lecture-Student-Class-Attendance-PNG-Free-Download-Image.jpeg',
+            'تفكير الولد, المحاضرة, طالب, حضور الطبقة؛ تبدأ المحاضرة PNG صورة للتحميل مجانا.png': 'Boy-Thinking-Lecture-Student-Class-Attendance-PNG-Free-Download-Image.png',
+            'الكشوف الرسمية انجليزي-2025 2026.docx': 'Official-Statements-English-2025-2026.docx',
+            'النشرة التسويقية.pdf': 'Marketing-Brochure.pdf',
+            'النشرة التسويقية.pptx': 'Marketing-Brochure.pptx',
+            'وثيقة فكرة اللعبة.pdf': 'Game-Idea-Document.pdf',
+            'وثيقة فكرة اللعبة.pptx': 'Game-Idea-Document.pptx',
+            'استكشاف+الإنترنت - ar.pdf': 'Explore-Internet-ar.pdf',
+            'استكشاف+الإنترنت - en.pdf': 'Explore-Internet-en.pdf',
+            'استكشاف الإنترنت - ar.pdf': 'Explore-Internet-ar.pdf',
+            'استكشاف الإنترنت - ar.pptx': 'Explore-Internet-ar.pptx',
+            'استكشاف الإنترنت - en.pdf': 'Explore-Internet-en.pdf',
+            'استكشاف الإنترنت - en.pptx': 'Explore-Internet-en.pptx',
+            'ترويسة اختبار عربي 2026.docx': 'Arabic-Exam-Header-2026.docx',
+            'الملفات+والمجلدات - ar.pdf': 'Files-and-Folders-ar.pdf',
+            'الملفات+والمجلدات - en.pdf': 'Files-and-Folders-en.pdf',
+            'الملفات+والمجلدات -- en.pdf': 'Files-and-Folders--en.pdf',
+            'الملفات والمجلدات - ar.pdf': 'Files-and-Folders-ar.pdf',
+            'الملفات والمجلدات - ar.pptx': 'Files-and-Folders-ar.pptx',
+            'الملفات والمجلدات - en.pdf': 'Files-and-Folders-en.pdf',
+            'الملفات والمجلدات - en.pptx': 'Files-and-Folders-en.pptx',
+            'سطح+المكتب - ar.pdf': 'My-Desktop-ar.pdf',
+            'سطح+المكتب - en.pdf': 'My-Desktop-en.pdf',
+            'سطح المكتب - ar.pdf': 'My-Desktop-ar.pdf',
+            'سطح المكتب - ar.pptx': 'My-Desktop-ar.pptx',
+            'سطح المكتب - en.pdf': 'My-Desktop-en.pdf',
+            'سطح المكتب - en.pptx': 'My-Desktop-en.pptx',
+            'عايزك تعمل عرض تقديمي كويس من الملف دا Dmazen3-3-a.zip': 'Make-a-Good-Presentation-from-This-File-Dmazen3-3-a.zip',
+            'عايزك تعمل عرض تقديمي كويس من الملف دا Dmazen3-3-a': 'Make-a-Good-Presentation-from-This-File-Dmazen3-3-a',
+            'التقويم_الدراسي_والأيام_والمناسبات_العالمية_للعام_1447_1448_هـ.pdf': 'School-Calendar-and-International-Days-and-Occasions-1447-1448-AH.pdf',
+          }
+          WORDS = {'احترافي': 'Professional', 'اطفال': 'Children', 'مرح': 'Fun',
+                   'رسمي': 'Formal', 'متوازن': 'Balanced', 'أنيق': 'Elegant',
+                   'عصري': 'Modern', 'بسيط': 'Simple', 'إبداعي': 'Creative'}
+
+          def rename_segment(s):
+              if s in SEG:
+                  return SEG[s]
+              m = re.fullmatch(r'صورة واتساب بتاريخ (\S+) في (\S+)', s)
+              if m:
+                  return f'WhatsApp-Image-{m.group(1)}-at-{m.group(2)}'
+              for ar, en in WORDS.items():
+                  s = s.replace(ar, en)
+              # spaces to hyphens, cleanly: " - " becomes one hyphen
+              while ' - ' in s:
+                  s = s.replace(' - ', '-')
+              s = s.replace(' ', '-')
+              return s
+
+          head = call('GET', '/git/ref/heads/main')['object']['sha']
+          tree = call('GET', '/git/trees/main?recursive=1')
+          assert not tree.get('truncated')
+          blobs = [e for e in tree['tree'] if e['type'] == 'blob']
+          print('blobs before', len(blobs))
+          WORKFLOW = '.github/workflows/english-names.yml'
+          entries, seen, changed = [], {}, 0
+          for e in blobs:
+              if e['path'] == WORKFLOW:
+                  continue
+              n = '/'.join(rename_segment(s) for s in e['path'].split('/'))
+              if n != e['path']:
+                  changed += 1
+              assert not re.search(r'[\u0600-\u06FF]', n), f'Arabic remains: {e["path"]} -> {n}'
+              assert ' ' not in n, f'space remains: {n}'
+              assert n not in seen, f'collision: {n} from {seen.get(n)} and {e["path"]}'
+              seen[n] = e['path']
+              entries.append({'path': n, 'mode': e['mode'], 'type': 'blob', 'sha': e['sha']})
+          print('renamed paths', changed, 'blobs after', len(entries))
+
+          entries.sort(key=lambda e: e['path'])
+          base, BATCH = None, 700
+          for i in range(0, len(entries), BATCH):
+              body = {'tree': entries[i:i + BATCH]}
+              if base: body['base_tree'] = base
+              base = call('POST', '/git/trees', body)['sha']
+              print('batch', i // BATCH + 1, 'tree', base)
+          check = call('GET', f'/git/trees/{base}?recursive=1')
+          assert not check.get('truncated')
+          got = {e['path']: e['sha'] for e in check['tree'] if e['type'] == 'blob'}
+          assert got == {e['path']: e['sha'] for e in entries}
+          print('tree verified', len(got))
+          commit = call('POST', '/git/commits', {
+              'message': 'Rename Arabic file/folder names to English and replace spaces with hyphens',
+              'tree': base, 'parents': [head]})
+          call('PATCH', '/git/refs/heads/main', {'sha': commit['sha'], 'force': False})
+          print('main updated to', commit['sha'])
+          PY
