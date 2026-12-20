@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interactive Quiz | Introduction To Robotics</title>
+<style>
+*{box-sizing:border-box}
+:root{--navy:#123a6d;--teal:#0e9594;--coral:#ff7a59;--yellow:#ffc53d;--bg:#eef4fb;--card:#fff;--text:#1d2b3a;--muted:#5b6b7c;--ok:#1a9e54;--bad:#d64545}
+body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:linear-gradient(160deg,#dbeafe,#eef4fb 45%,#fff7e6);color:var(--text);min-height:100vh}
+.wrap{max-width:860px;margin:0 auto;padding:22px 16px 60px}
+.hero{background:linear-gradient(135deg,var(--navy),#1b5fa8);color:#fff;border-radius:22px;padding:28px 26px;box-shadow:0 14px 34px rgba(18,58,109,.28)}
+.hero .pill{display:inline-block;background:var(--yellow);color:#5a3d00;font-weight:700;border-radius:999px;padding:4px 14px;font-size:14px}
+.hero h1{margin:12px 0 6px;font-size:34px}
+.hero p{margin:0;opacity:.92;font-size:17px}
+.card{background:var(--card);border-radius:20px;padding:24px;margin-top:18px;box-shadow:0 8px 24px rgba(18,58,109,.10)}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+@media(max-width:560px){.modes{grid-template-columns:1fr}.hero h1{font-size:27px}}
+.mode{border:2px solid #d7e4f2;border-radius:16px;padding:18px;cursor:pointer;text-align:left;background:#f8fbff;font-family:inherit}
+.mode:hover{border-color:var(--teal)}
+.mode.sel{border-color:var(--teal);background:#e6f7f7;box-shadow:0 0 0 3px rgba(14,149,148,.18)}
+.mode b{font-size:20px;color:var(--navy)}
+.mode span{display:block;color:var(--muted);margin-top:6px;line-height:1.7}
+.opts{display:flex;flex-wrap:wrap;gap:16px;margin-top:18px;align-items:center}
+.opts label{cursor:pointer;font-size:16px}
+.opts input[type=number]{width:64px;padding:5px;border:1px solid #c4d4e6;border-radius:8px;font-family:inherit}
+.btn{background:var(--teal);color:#fff;border:0;border-radius:14px;padding:14px 30px;font-size:18px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:20px}
+.btn:hover{filter:brightness(1.07)}
+.btn.secondary{background:var(--navy)}
+.btn.ghost{background:#e8eff7;color:var(--navy)}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.topic{background:#e6f7f7;color:#0b6e6d;border-radius:999px;padding:4px 14px;font-weight:700;font-size:14px}
+.timer{font-weight:800;color:var(--coral);font-size:19px}
+.progress{height:12px;background:#e2ebf5;border-radius:999px;margin:16px 0 6px;overflow:hidden}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--yellow));border-radius:999px;transition:width .35s}
+.qtext{font-size:23px;font-weight:700;line-height:1.8;margin:14px 0 18px;white-space:pre-line}
+.qtext code,.opt code,.explain code{background:#eef2f8;border-radius:6px;padding:1px 7px;font-family:Consolas,monospace;display:inline-block}
+.opt{display:block;width:100%;text-align:left;background:#f8fbff;border:2px solid #d7e4f2;border-radius:14px;padding:15px 18px;margin:10px 0;font-size:18px;cursor:pointer;font-family:inherit;line-height:1.7}
+.opt:hover{border-color:var(--teal)}
+.opt.sel{border-color:var(--navy);background:#eaf2fd}
+.opt.correct{border-color:var(--ok);background:#e7f7ee}
+.opt.wrong{border-color:var(--bad);background:#fdecec}
+.opt:disabled{cursor:default;opacity:.95}
+.explain{border-radius:14px;padding:16px 18px;margin-top:16px;line-height:1.9;font-size:17px;display:none}
+.explain.ok{background:#e7f7ee;border:1px solid #b6e4c8}
+.explain.bad{background:#fdecec;border:1px solid #f3c2c2}
+.score{font-size:56px;font-weight:900;color:var(--navy);text-align:center;margin:8px 0}
+.score small{font-size:22px;color:var(--muted)}
+.msg{text-align:center;font-size:20px;font-weight:700}
+table{width:100%;border-collapse:collapse;margin-top:14px}
+th,td{padding:11px;border-bottom:1px solid #e2ebf5;text-align:left;font-size:16px}
+th{color:var(--navy)}
+.bar{height:10px;background:#e2ebf5;border-radius:999px;min-width:90px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--teal)}
+.review{border:1px solid #f3c2c2;background:#fff8f8;border-radius:14px;padding:16px 18px;margin:12px 0;line-height:1.9}
+.review b.q{color:var(--navy)}
+.hidden{display:none}
+.foot{text-align:center;color:var(--muted);margin-top:22px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <span class="pill">Computer / ICT | Grade 7</span>
+    <h1>Interactive Quiz: Introduction To Robotics</h1>
+    <p id="heroSub"></p>
+  </div>
+
+  <div class="card" id="startCard">
+    <b style="font-size:20px;color:var(--navy)">Choose a mode:</b>
+    <div class="modes">
+      <button class="mode sel" id="modePractice"><b>🎯 Practice Mode</b><span>Instant feedback and an explanation after every answer, so you learn as you go.</span></button>
+      <button class="mode" id="modeTest"><b>🏆 Test Mode</b><span>No help while you answer. At the end you get your score, a topic breakdown, and a review of your mistakes.</span></button>
+    </div>
+    <div class="opts">
+      <label><input type="checkbox" id="optShuffle" checked> Shuffle questions</label>
+      <label><input type="checkbox" id="optTimer"> Timer: <input type="number" id="optMinutes" value="15" min="1" max="120"> minutes</label>
+    </div>
+    <button class="btn" id="btnStart">Start Now ▶</button>
+  </div>
+
+  <div class="card hidden" id="quizCard">
+    <div class="topbar">
+      <span class="topic" id="qTopic"></span>
+      <span id="qCount" style="color:var(--muted);font-weight:700"></span>
+      <span class="timer hidden" id="timerBox">⏱ <span id="timerText"></span></span>
+    </div>
+    <div class="progress"><i id="progBar" style="width:0%"></i></div>
+    <div class="qtext" id="qText"></div>
+    <div id="qOpts"></div>
+    <div class="explain" id="qExplain"></div>
+    <button class="btn hidden" id="btnNext">Next →</button>
+  </div>
+
+  <div class="card hidden" id="resultCard">
+    <div class="msg" id="resMsg"></div>
+    <div class="score"><span id="resScore"></span><small id="resTotal"></small></div>
+    <div class="msg" id="resPct" style="color:var(--teal)"></div>
+    <h3 style="color:var(--navy)">Performance by Topic</h3>
+    <table><thead><tr><th>Topic</th><th>Score</th><th style="width:34%"></th></tr></thead><tbody id="topicRows"></tbody></table>
+    <div id="wrongBox"></div>
+    <button class="btn" id="btnRetry">Try Again 🔄</button>
+    <button class="btn ghost" id="btnHome">Back to Start</button>
+  </div>
+  <div class="foot">Interactive quiz prepared by Muse — works offline</div>
+</div>
+<script>
+const QUESTIONS = [{"topic": "Robot Basics", "q": "Robotics integrates which three fields to develop robots?", "options": ["Science, engineering and technology", "Music, art and history only", "Cooking, sports and drama", "Geography, language and maths only"], "answer": 0, "explain": "Robotics combines science, engineering and technology."}, {"topic": "Robot Basics", "q": "A robot is best described as a machine that…", "options": ["only looks like a human", "never uses sensors", "is programmable and can automatically carry out complex actions", "works without any power"], "answer": 2, "explain": "Robots are programmable machines performing series of actions."}, {"topic": "Robot Basics", "q": "In sense–think–act, a robot senses using…", "options": ["motors only", "sensors or a controller", "wheels only", "batteries only"], "answer": 1, "explain": "Inputs come from sensors or a controller."}, {"topic": "Robot Basics", "q": "After sensing, a robot analyses information using its…", "options": ["wheels", "outer shell", "power cable only", "processor (brain)"], "answer": 3, "explain": "The processor/brain analyses sensor input and decides."}, {"topic": "Robot Basics", "q": "A robot acts on its decision using…", "options": ["sensors only", "a printed manual", "its shadow", "actuators such as motors"], "answer": 3, "explain": "Actuators/motors produce output movement/action."}, {"topic": "Robot Basics", "q": "Why does a robot need a power source such as batteries?", "options": ["To make it heavier only", "To get input, process it and provide output", "To replace sensors", "To avoid programming"], "answer": 1, "explain": "Power is needed for sensing, processing and output."}, {"topic": "Applications", "q": "In manufacturing, robots are used for…", "options": ["only decorating offices", "teaching languages", "material handling, processing, assembly and inspection", "writing poems"], "answer": 2, "explain": "Those are the manufacturing robot work areas in the lesson."}, {"topic": "Applications", "q": "In medicine, robots can…", "options": ["assist doctors in surgery and help with lab automation", "replace all hospitals", "only sell medicine", "diagnose without any data"], "answer": 0, "explain": "Medical robots assist surgery, lab automation and packaging."}, {"topic": "Applications", "q": "Robots are useful in research because they can explore…", "options": ["only classrooms", "under water and other planets / unknown territories", "only kitchens", "printed maps"], "answer": 1, "explain": "They conduct research in hard-to-reach places."}, {"topic": "Applications", "q": "In the military, the lesson says robots can…", "options": ["only play games", "replace all communication", "cook every meal", "tend to injured army personnel"], "answer": 3, "explain": "That is the military application given."}, {"topic": "Robotic Vehicles & Base Bot", "q": "A robotic vehicle is designed to move…", "options": ["on ground, in air, under water or in space without a human on board", "only on roads with a driver", "only inside a computer", "only when pushed by hand"], "answer": 0, "explain": "It moves without a human on board, using sensor-based control."}, {"topic": "Robotic Vehicles & Base Bot", "q": "A remote-controlled toy car/plane is an example of…", "options": ["a sensor", "a processor", "a robotic vehicle", "an actuator only"], "answer": 2, "explain": "Remote-controlled toy vehicles are familiar robotic vehicles."}, {"topic": "Robotic Vehicles & Base Bot", "q": "A base bot is…", "options": ["a finished space robot", "a type of battery", "a simple robot base that can be modified with sensors for applications", "a programming language"], "answer": 2, "explain": "Start with a base, then add features/sensors."}, {"topic": "Robotic Vehicles & Base Bot", "q": "Before adding features to a robotic vehicle, it is important to first…", "options": ["create a base", "paint it", "remove the processor", "disconnect power"], "answer": 0, "explain": "The lesson stresses creating the base first."}, {"topic": "Brain, Controller & Safety", "q": "The 'brain' of a robotic vehicle is its…", "options": ["wheel", "joystick button", "battery cover", "processing unit"], "answer": 3, "explain": "The processor receives sensor input and takes decisions."}, {"topic": "Brain, Controller & Safety", "q": "Ports on a robot are used to connect…", "options": ["only decorations", "sensors and actuators", "paper sheets", "water pipes"], "answer": 1, "explain": "Robots have ports for sensors and actuators."}, {"topic": "Brain, Controller & Safety", "q": "A controller/joystick helps the user to…", "options": ["test and drive/control the robot after building it", "charge the sensors", "write the manual", "replace the brain"], "answer": 0, "explain": "Controllers make robots easy to test and use."}, {"topic": "Brain, Controller & Safety", "q": "Two analogue joysticks provide fine control to…", "options": ["only change colour", "only play music", "only measure temperature", "drive, turn, or raise an arm precisely"], "answer": 3, "explain": "Joysticks accurately drive/turn and control mechanisms."}, {"topic": "Brain, Controller & Safety", "q": "An autonomous/automated robot operates…", "options": ["only when pushed", "only with a driver inside", "without human intervention, using software/program", "without sensors"], "answer": 2, "explain": "Software enables operation without human intervention."}, {"topic": "Brain, Controller & Safety", "q": "A self-driving vehicle steers itself by…", "options": ["following a printed line only", "gathering sensor information and processing it", "waiting for driver input each second", "using no processor"], "answer": 1, "explain": "It senses surroundings, processes data and steers."}, {"topic": "Robotic Vehicles & Base Bot", "q": "In the rubber-band car, stretched rubber band tension provides…", "options": ["light for a lamp", "force to move the car forward", "data for sensors", "a wireless signal"], "answer": 1, "explain": "Tension generates the force that moves it."}, {"topic": "Robotic Vehicles & Base Bot", "q": "The rubber-band ice-cream-stick car is limited because it is…", "options": ["too autonomous", "able to fly", "uncontrolled and can travel only a limited distance", "connected to the internet"], "answer": 2, "explain": "It is a basic uncontrolled toy vehicle."}, {"topic": "Robotic Vehicles & Base Bot", "q": "Correct order to build the controlled base bot includes…", "options": ["paint → remove motor → add water → switch on", "connect controller → delete brain → remove wheels → drive", "add power → soak in water → build structure", "gather parts → build motor/wheel structure → connect to brain → add power/controller"], "answer": 3, "explain": "That follows the activity steps."}, {"topic": "Brain, Controller & Safety", "q": "Which is a robotics safety practice?", "options": ["Wear protective glasses around flying parts and work under adult supervision", "Leave pieces on the floor", "Work with wet hands near electricity", "Experiment without approval"], "answer": 0, "explain": "Glasses, supervision, tidy floor and dry hands are required."}, {"topic": "Robot Basics", "q": "Robot capabilities can be enhanced by implementing…", "options": ["more paper", "louder bells", "Artificial Intelligence", "bigger stickers only"], "answer": 2, "explain": "AI can enhance robot capabilities."}];
+let mode='practice', order=[], idx=0, answers=[], timerId=null, remain=0, locked=false;
+const $=id=>document.getElementById(id);
+$('heroSub').textContent = QUESTIONS.length + ' questions from this lesson: understanding, application, and real-life scenarios.';
+function setMode(m){mode=m;$('modePractice').classList.toggle('sel',m==='practice');$('modeTest').classList.toggle('sel',m==='test');}
+$('modePractice').onclick=()=>setMode('practice');
+$('modeTest').onclick=()=>setMode('test');
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function start(){
+  order=QUESTIONS.map((_,i)=>i);
+  if($('optShuffle').checked) shuffle(order);
+  idx=0;answers=new Array(QUESTIONS.length).fill(-1);
+  $('startCard').classList.add('hidden');$('resultCard').classList.add('hidden');$('quizCard').classList.remove('hidden');
+  clearInterval(timerId);
+  if($('optTimer').checked){remain=Math.max(1,parseInt($('optMinutes').value)||15)*60;$('timerBox').classList.remove('hidden');tick();
+    timerId=setInterval(()=>{remain--;tick();if(remain<=0){clearInterval(timerId);finish();}},1000);}
+  else $('timerBox').classList.add('hidden');
+  show();
+}
+function tick(){const m=Math.floor(remain/60),s=remain%60;$('timerText').textContent=m+':'+String(s).padStart(2,'0');}
+function show(){
+  locked=false;
+  const q=QUESTIONS[order[idx]];
+  $('qTopic').textContent=q.topic;
+  $('qCount').textContent='Question '+(idx+1)+' of '+QUESTIONS.length;
+  $('progBar').style.width=(idx/QUESTIONS.length*100)+'%';
+  $('qText').innerHTML=q.q;
+  const box=$('qOpts');box.innerHTML='';
+  q.options.forEach((op,i)=>{
+    const b=document.createElement('button');b.className='opt';b.innerHTML=op;
+    b.onclick=()=>choose(i,b);box.appendChild(b);
+  });
+  $('qExplain').style.display='none';$('btnNext').classList.add('hidden');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function choose(i,btn){
+  if(locked)return;
+  answers[order[idx]]=i;
+  const q=QUESTIONS[order[idx]];
+  const btns=[...$('qOpts').children];
+  if(mode==='practice'){
+    locked=true;
+    btns.forEach((b,j)=>{b.disabled=true;if(j===q.answer)b.classList.add('correct');});
+    if(i!==q.answer)btn.classList.add('wrong');
+    const ex=$('qExplain');
+    ex.className='explain '+(i===q.answer?'ok':'bad');
+    ex.innerHTML=(i===q.answer?'✅ <b>Correct!</b> ':'❌ <b>Not quite.</b> ')+q.explain;
+    ex.style.display='block';
+    $('btnNext').textContent=idx===QUESTIONS.length-1?'Show Result 🏁':'Next →';
+    $('btnNext').classList.remove('hidden');
+  }else{
+    btns.forEach(b=>b.classList.remove('sel'));btn.classList.add('sel');
+    $('btnNext').textContent=idx===QUESTIONS.length-1?'Finish and Show Result 🏁':'Next →';
+    $('btnNext').classList.remove('hidden');
+  }
+}
+$('btnNext').onclick=()=>{if(idx<QUESTIONS.length-1){idx++;show();}else finish();};
+function finish(){
+  clearInterval(timerId);
+  $('quizCard').classList.add('hidden');$('resultCard').classList.remove('hidden');
+  let correct=0;const topics={};
+  QUESTIONS.forEach((q,i)=>{
+    topics[q.topic]=topics[q.topic]||{c:0,t:0};topics[q.topic].t++;
+    if(answers[i]===q.answer){correct++;topics[q.topic].c++;}
+  });
+  const pct=Math.round(correct/QUESTIONS.length*100);
+  $('resScore').textContent=correct;$('resTotal').textContent=' / '+QUESTIONS.length;
+  $('resPct').textContent='Score: '+pct+'%';
+  $('resMsg').textContent=pct>=90?'🌟 Excellent! You mastered this lesson':pct>=75?'👏 Well done! Almost there':pct>=50?'💪 Good effort — review your mistakes and try again':'📚 Keep going — review the lesson and try again';
+  $('topicRows').innerHTML=Object.entries(topics).map(([t,v])=>{
+    const p=Math.round(v.c/v.t*100);
+    return '<tr><td>'+t+'</td><td>'+v.c+' / '+v.t+'</td><td><div class="bar"><i style="width:'+p+'%"></i></div></td></tr>';
+  }).join('');
+  const wrong=QUESTIONS.map((q,i)=>({q,i})).filter(({q,i})=>answers[i]!==q.answer);
+  $('wrongBox').innerHTML=wrong.length?'<h3 style="color:var(--navy)">Review Your Mistakes ('+wrong.length+')</h3>'+wrong.map(({q,i})=>
+    '<div class="review"><b class="q">'+q.q+'</b><br>Your answer: '+(answers[i]>=0?q.options[answers[i]]:'— no answer —')+'<br>Correct answer: <b>'+q.options[q.answer]+'</b><br>'+q.explain+'</div>').join('')
+    :'<p class="msg" style="margin-top:18px">🎉 No mistakes! Every answer was correct.</p>';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+$('btnStart').onclick=start;
+$('btnRetry').onclick=start;
+$('btnHome').onclick=()=>{$('resultCard').classList.add('hidden');$('startCard').classList.remove('hidden');};
+</script>
+</body>
+</html>

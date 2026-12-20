@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interactive Quiz | Web Layout Design</title>
+<style>
+*{box-sizing:border-box}
+:root{--navy:#123a6d;--teal:#0e9594;--coral:#ff7a59;--yellow:#ffc53d;--bg:#eef4fb;--card:#fff;--text:#1d2b3a;--muted:#5b6b7c;--ok:#1a9e54;--bad:#d64545}
+body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:linear-gradient(160deg,#dbeafe,#eef4fb 45%,#fff7e6);color:var(--text);min-height:100vh}
+.wrap{max-width:860px;margin:0 auto;padding:22px 16px 60px}
+.hero{background:linear-gradient(135deg,var(--navy),#1b5fa8);color:#fff;border-radius:22px;padding:28px 26px;box-shadow:0 14px 34px rgba(18,58,109,.28)}
+.hero .pill{display:inline-block;background:var(--yellow);color:#5a3d00;font-weight:700;border-radius:999px;padding:4px 14px;font-size:14px}
+.hero h1{margin:12px 0 6px;font-size:34px}
+.hero p{margin:0;opacity:.92;font-size:17px}
+.card{background:var(--card);border-radius:20px;padding:24px;margin-top:18px;box-shadow:0 8px 24px rgba(18,58,109,.10)}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+@media(max-width:560px){.modes{grid-template-columns:1fr}.hero h1{font-size:27px}}
+.mode{border:2px solid #d7e4f2;border-radius:16px;padding:18px;cursor:pointer;text-align:left;background:#f8fbff;font-family:inherit}
+.mode:hover{border-color:var(--teal)}
+.mode.sel{border-color:var(--teal);background:#e6f7f7;box-shadow:0 0 0 3px rgba(14,149,148,.18)}
+.mode b{font-size:20px;color:var(--navy)}
+.mode span{display:block;color:var(--muted);margin-top:6px;line-height:1.7}
+.opts{display:flex;flex-wrap:wrap;gap:16px;margin-top:18px;align-items:center}
+.opts label{cursor:pointer;font-size:16px}
+.opts input[type=number]{width:64px;padding:5px;border:1px solid #c4d4e6;border-radius:8px;font-family:inherit}
+.btn{background:var(--teal);color:#fff;border:0;border-radius:14px;padding:14px 30px;font-size:18px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:20px}
+.btn:hover{filter:brightness(1.07)}
+.btn.secondary{background:var(--navy)}
+.btn.ghost{background:#e8eff7;color:var(--navy)}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.topic{background:#e6f7f7;color:#0b6e6d;border-radius:999px;padding:4px 14px;font-weight:700;font-size:14px}
+.timer{font-weight:800;color:var(--coral);font-size:19px}
+.progress{height:12px;background:#e2ebf5;border-radius:999px;margin:16px 0 6px;overflow:hidden}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--yellow));border-radius:999px;transition:width .35s}
+.qtext{font-size:23px;font-weight:700;line-height:1.8;margin:14px 0 18px;white-space:pre-line}
+.qtext code,.opt code,.explain code{background:#eef2f8;border-radius:6px;padding:1px 7px;font-family:Consolas,monospace;display:inline-block}
+.opt{display:block;width:100%;text-align:left;background:#f8fbff;border:2px solid #d7e4f2;border-radius:14px;padding:15px 18px;margin:10px 0;font-size:18px;cursor:pointer;font-family:inherit;line-height:1.7}
+.opt:hover{border-color:var(--teal)}
+.opt.sel{border-color:var(--navy);background:#eaf2fd}
+.opt.correct{border-color:var(--ok);background:#e7f7ee}
+.opt.wrong{border-color:var(--bad);background:#fdecec}
+.opt:disabled{cursor:default;opacity:.95}
+.explain{border-radius:14px;padding:16px 18px;margin-top:16px;line-height:1.9;font-size:17px;display:none}
+.explain.ok{background:#e7f7ee;border:1px solid #b6e4c8}
+.explain.bad{background:#fdecec;border:1px solid #f3c2c2}
+.score{font-size:56px;font-weight:900;color:var(--navy);text-align:center;margin:8px 0}
+.score small{font-size:22px;color:var(--muted)}
+.msg{text-align:center;font-size:20px;font-weight:700}
+table{width:100%;border-collapse:collapse;margin-top:14px}
+th,td{padding:11px;border-bottom:1px solid #e2ebf5;text-align:left;font-size:16px}
+th{color:var(--navy)}
+.bar{height:10px;background:#e2ebf5;border-radius:999px;min-width:90px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--teal)}
+.review{border:1px solid #f3c2c2;background:#fff8f8;border-radius:14px;padding:16px 18px;margin:12px 0;line-height:1.9}
+.review b.q{color:var(--navy)}
+.hidden{display:none}
+.foot{text-align:center;color:var(--muted);margin-top:22px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <span class="pill">Computer / ICT | Grade 7</span>
+    <h1>Interactive Quiz: Web Layout Design</h1>
+    <p id="heroSub"></p>
+  </div>
+
+  <div class="card" id="startCard">
+    <b style="font-size:20px;color:var(--navy)">Choose a mode:</b>
+    <div class="modes">
+      <button class="mode sel" id="modePractice"><b>🎯 Practice Mode</b><span>Instant feedback and an explanation after every answer, so you learn as you go.</span></button>
+      <button class="mode" id="modeTest"><b>🏆 Test Mode</b><span>No help while you answer. At the end you get your score, a topic breakdown, and a review of your mistakes.</span></button>
+    </div>
+    <div class="opts">
+      <label><input type="checkbox" id="optShuffle" checked> Shuffle questions</label>
+      <label><input type="checkbox" id="optTimer"> Timer: <input type="number" id="optMinutes" value="15" min="1" max="120"> minutes</label>
+    </div>
+    <button class="btn" id="btnStart">Start Now ▶</button>
+  </div>
+
+  <div class="card hidden" id="quizCard">
+    <div class="topbar">
+      <span class="topic" id="qTopic"></span>
+      <span id="qCount" style="color:var(--muted);font-weight:700"></span>
+      <span class="timer hidden" id="timerBox">⏱ <span id="timerText"></span></span>
+    </div>
+    <div class="progress"><i id="progBar" style="width:0%"></i></div>
+    <div class="qtext" id="qText"></div>
+    <div id="qOpts"></div>
+    <div class="explain" id="qExplain"></div>
+    <button class="btn hidden" id="btnNext">Next →</button>
+  </div>
+
+  <div class="card hidden" id="resultCard">
+    <div class="msg" id="resMsg"></div>
+    <div class="score"><span id="resScore"></span><small id="resTotal"></small></div>
+    <div class="msg" id="resPct" style="color:var(--teal)"></div>
+    <h3 style="color:var(--navy)">Performance by Topic</h3>
+    <table><thead><tr><th>Topic</th><th>Score</th><th style="width:34%"></th></tr></thead><tbody id="topicRows"></tbody></table>
+    <div id="wrongBox"></div>
+    <button class="btn" id="btnRetry">Try Again 🔄</button>
+    <button class="btn ghost" id="btnHome">Back to Start</button>
+  </div>
+  <div class="foot">Interactive quiz prepared by Muse — works offline</div>
+</div>
+<script>
+const QUESTIONS = [{"topic": "Web layout", "q": "A website layout is:", "options": ["A pattern/framework defining how page structure is organised", "A single colour scheme", "A type of image", "A database table"], "answer": 0, "explain": "Layout arranges components."}, {"topic": "Web layout", "q": "Good layout helps users by:", "options": ["Hiding key content", "Providing clear navigation and highlighting important elements", "Making text smaller", "Removing sections"], "answer": 1, "explain": "Organisation improves usability."}, {"topic": "Web layout", "q": "Without layout/design, a page tends to look:", "options": ["More professional", "Like a mobile app", "Plain, dull, with content listed one below another", "Automatically responsive"], "answer": 2, "explain": "Unorganised content looks unappealing."}, {"topic": "Planning sections", "q": "Before coding a layout you should:", "options": ["Write CSS randomly", "Delete content", "Choose only colours", "Visualise/plan sections, possibly sketching on paper"], "answer": 3, "explain": "Planning guides organisation."}, {"topic": "Planning sections", "q": "Which sections might a service website include?", "options": ["Header, services, timings and contact/footer", "Only a title", "Database and server", "Vertices and faces"], "answer": 0, "explain": "Sections group related content."}, {"topic": "Planning sections", "q": "The header section usually contains:", "options": ["Contact details only", "Main heading and title of the website", "Footer links", "Hidden code"], "answer": 1, "explain": "Header introduces the site."}, {"topic": "Planning sections", "q": "Contact details usually belong in the:", "options": ["Header title", "Image carousel", "Contact Us / footer section", "CSS file name"], "answer": 2, "explain": "Footer/contact holds contact info."}, {"topic": "HTML structure", "q": "Separate sections are created using:", "options": ["<img> tags only", "<title> tags", "CSS colours", "<div> containers"], "answer": 3, "explain": "Divs define divisions."}, {"topic": "HTML structure", "q": "Why wrap all section divs in one main container?", "options": ["For easier structuring and layout of the whole page", "To hide them", "To change their text colour", "To delete spacing"], "answer": 0, "explain": "A parent container enables grid layout."}, {"topic": "HTML structure", "q": "Empty divs show nothing in the browser because:", "options": ["Divs are always invisible", "They contain no content yet", "CSS grid is off", "The file is .html"], "answer": 1, "explain": "Content must be added inside."}, {"topic": "CSS selectors", "q": "CSS selectors help to:", "options": ["Create images", "Store data", "Identify individual elements to style them", "Replace HTML"], "answer": 2, "explain": "Selectors target elements."}, {"topic": "CSS selectors", "q": "The three selector types in the lesson are:", "options": ["Inline, internal, external", "Header, main, footer", "Row, column, grid", "Type, ID and class selectors"], "answer": 3, "explain": "Selectors identify by type/id/class."}, {"topic": "CSS selectors", "q": "A class is assigned in HTML using:", "options": ["The class attribute", "The src attribute", "The style tag only", "The title tag"], "answer": 0, "explain": "class=\"name\" labels elements."}, {"topic": "CSS selectors", "q": "In CSS, a class selector is written with:", "options": ["A hash before the name", "A dot before the name, e.g. .main", "No symbol", "Angle brackets"], "answer": 1, "explain": ".classname selects a class."}, {"topic": "CSS Grid", "q": "CSS Grid is:", "options": ["A one-line text style", "An image format", "A two-dimensional layout system using rows and columns", "A JavaScript function"], "answer": 2, "explain": "Grid arranges in rows and columns."}, {"topic": "CSS Grid", "q": "A grid starts with a:", "options": ["Single paragraph", "Carousel", "Footer only", "Grid container holding grid items"], "answer": 3, "explain": "Container + items form the grid."}, {"topic": "CSS Grid", "q": "To make .main a grid container, set:", "options": ["display: grid", "color: grid", "margin: grid", "font-family: grid"], "answer": 0, "explain": "display:grid activates grid layout."}, {"topic": "CSS Grid", "q": "External CSS for the layout is kept in:", "options": ["index.html title", "style.css linked from index.html", "An image file", "The browser tab"], "answer": 1, "explain": "A linked stylesheet holds CSS."}, {"topic": "CSS Grid", "q": "grid-area is used to:", "options": ["Set text colour", "Create a div", "Give each grid item a custom area name", "Link the stylesheet"], "answer": 2, "explain": "Named areas identify placement."}, {"topic": "CSS Grid", "q": "grid-template-areas is used to:", "options": ["Name a single item only", "Set font size", "Add images", "Arrange named areas within the grid container"], "answer": 3, "explain": "It maps the layout rows."}, {"topic": "CSS Grid", "q": "To make the header span two columns, you:", "options": ["Repeat its area name in both cells of the row", "Delete the second column", "Use a bigger heading", "Add two headers"], "answer": 0, "explain": "Repeated names span cells."}, {"topic": "Layout activity", "q": "The lesson website provides services for:", "options": ["Computer sales", "People's pet animals (dog/cat walking)", "Hotel booking", "Weather reports"], "answer": 1, "explain": "Pet services site is the activity."}, {"topic": "Layout activity", "q": "The activity layout uses:", "options": ["1 row and 1 column", "10 columns only", "4 rows and 2 columns, with some rows merged", "No rows"], "answer": 2, "explain": "Header/services/footer span columns."}, {"topic": "Web layout", "q": "A website's appeal depends on:", "options": ["Colour alone", "Only the number of pages", "File size only", "Organisation of components as well as colour, fonts and images"], "answer": 3, "explain": "Arrangement matters equally."}, {"topic": "CSS Grid", "q": "Dog and cat timings sit side by side while header spans full width. Best tool:", "options": ["CSS Grid with named areas", "Inline colour styles only", "A carousel", "Heading tags alone"], "answer": 0, "explain": "Grid areas place sections precisely."}];
+let mode='practice', order=[], idx=0, answers=[], timerId=null, remain=0, locked=false;
+const $=id=>document.getElementById(id);
+$('heroSub').textContent = QUESTIONS.length + ' questions from this lesson: understanding, application, and real-life scenarios.';
+function setMode(m){mode=m;$('modePractice').classList.toggle('sel',m==='practice');$('modeTest').classList.toggle('sel',m==='test');}
+$('modePractice').onclick=()=>setMode('practice');
+$('modeTest').onclick=()=>setMode('test');
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function start(){
+  order=QUESTIONS.map((_,i)=>i);
+  if($('optShuffle').checked) shuffle(order);
+  idx=0;answers=new Array(QUESTIONS.length).fill(-1);
+  $('startCard').classList.add('hidden');$('resultCard').classList.add('hidden');$('quizCard').classList.remove('hidden');
+  clearInterval(timerId);
+  if($('optTimer').checked){remain=Math.max(1,parseInt($('optMinutes').value)||15)*60;$('timerBox').classList.remove('hidden');tick();
+    timerId=setInterval(()=>{remain--;tick();if(remain<=0){clearInterval(timerId);finish();}},1000);}
+  else $('timerBox').classList.add('hidden');
+  show();
+}
+function tick(){const m=Math.floor(remain/60),s=remain%60;$('timerText').textContent=m+':'+String(s).padStart(2,'0');}
+function show(){
+  locked=false;
+  const q=QUESTIONS[order[idx]];
+  $('qTopic').textContent=q.topic;
+  $('qCount').textContent='Question '+(idx+1)+' of '+QUESTIONS.length;
+  $('progBar').style.width=(idx/QUESTIONS.length*100)+'%';
+  $('qText').innerHTML=q.q;
+  const box=$('qOpts');box.innerHTML='';
+  q.options.forEach((op,i)=>{
+    const b=document.createElement('button');b.className='opt';b.innerHTML=op;
+    b.onclick=()=>choose(i,b);box.appendChild(b);
+  });
+  $('qExplain').style.display='none';$('btnNext').classList.add('hidden');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function choose(i,btn){
+  if(locked)return;
+  answers[order[idx]]=i;
+  const q=QUESTIONS[order[idx]];
+  const btns=[...$('qOpts').children];
+  if(mode==='practice'){
+    locked=true;
+    btns.forEach((b,j)=>{b.disabled=true;if(j===q.answer)b.classList.add('correct');});
+    if(i!==q.answer)btn.classList.add('wrong');
+    const ex=$('qExplain');
+    ex.className='explain '+(i===q.answer?'ok':'bad');
+    ex.innerHTML=(i===q.answer?'✅ <b>Correct!</b> ':'❌ <b>Not quite.</b> ')+q.explain;
+    ex.style.display='block';
+    $('btnNext').textContent=idx===QUESTIONS.length-1?'Show Result 🏁':'Next →';
+    $('btnNext').classList.remove('hidden');
+  }else{
+    btns.forEach(b=>b.classList.remove('sel'));btn.classList.add('sel');
+    $('btnNext').textContent=idx===QUESTIONS.length-1?'Finish and Show Result 🏁':'Next →';
+    $('btnNext').classList.remove('hidden');
+  }
+}
+$('btnNext').onclick=()=>{if(idx<QUESTIONS.length-1){idx++;show();}else finish();};
+function finish(){
+  clearInterval(timerId);
+  $('quizCard').classList.add('hidden');$('resultCard').classList.remove('hidden');
+  let correct=0;const topics={};
+  QUESTIONS.forEach((q,i)=>{
+    topics[q.topic]=topics[q.topic]||{c:0,t:0};topics[q.topic].t++;
+    if(answers[i]===q.answer){correct++;topics[q.topic].c++;}
+  });
+  const pct=Math.round(correct/QUESTIONS.length*100);
+  $('resScore').textContent=correct;$('resTotal').textContent=' / '+QUESTIONS.length;
+  $('resPct').textContent='Score: '+pct+'%';
+  $('resMsg').textContent=pct>=90?'🌟 Excellent! You mastered this lesson':pct>=75?'👏 Well done! Almost there':pct>=50?'💪 Good effort — review your mistakes and try again':'📚 Keep going — review the lesson and try again';
+  $('topicRows').innerHTML=Object.entries(topics).map(([t,v])=>{
+    const p=Math.round(v.c/v.t*100);
+    return '<tr><td>'+t+'</td><td>'+v.c+' / '+v.t+'</td><td><div class="bar"><i style="width:'+p+'%"></i></div></td></tr>';
+  }).join('');
+  const wrong=QUESTIONS.map((q,i)=>({q,i})).filter(({q,i})=>answers[i]!==q.answer);
+  $('wrongBox').innerHTML=wrong.length?'<h3 style="color:var(--navy)">Review Your Mistakes ('+wrong.length+')</h3>'+wrong.map(({q,i})=>
+    '<div class="review"><b class="q">'+q.q+'</b><br>Your answer: '+(answers[i]>=0?q.options[answers[i]]:'— no answer —')+'<br>Correct answer: <b>'+q.options[q.answer]+'</b><br>'+q.explain+'</div>').join('')
+    :'<p class="msg" style="margin-top:18px">🎉 No mistakes! Every answer was correct.</p>';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+$('btnStart').onclick=start;
+$('btnRetry').onclick=start;
+$('btnHome').onclick=()=>{$('resultCard').classList.add('hidden');$('startCard').classList.remove('hidden');};
+</script>
+</body>
+</html>

@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interactive Quiz | Object Oriented Programming</title>
+<style>
+*{box-sizing:border-box}
+:root{--navy:#123a6d;--teal:#0e9594;--coral:#ff7a59;--yellow:#ffc53d;--bg:#eef4fb;--card:#fff;--text:#1d2b3a;--muted:#5b6b7c;--ok:#1a9e54;--bad:#d64545}
+body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:linear-gradient(160deg,#dbeafe,#eef4fb 45%,#fff7e6);color:var(--text);min-height:100vh}
+.wrap{max-width:860px;margin:0 auto;padding:22px 16px 60px}
+.hero{background:linear-gradient(135deg,var(--navy),#1b5fa8);color:#fff;border-radius:22px;padding:28px 26px;box-shadow:0 14px 34px rgba(18,58,109,.28)}
+.hero .pill{display:inline-block;background:var(--yellow);color:#5a3d00;font-weight:700;border-radius:999px;padding:4px 14px;font-size:14px}
+.hero h1{margin:12px 0 6px;font-size:34px}
+.hero p{margin:0;opacity:.92;font-size:17px}
+.card{background:var(--card);border-radius:20px;padding:24px;margin-top:18px;box-shadow:0 8px 24px rgba(18,58,109,.10)}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+@media(max-width:560px){.modes{grid-template-columns:1fr}.hero h1{font-size:27px}}
+.mode{border:2px solid #d7e4f2;border-radius:16px;padding:18px;cursor:pointer;text-align:left;background:#f8fbff;font-family:inherit}
+.mode:hover{border-color:var(--teal)}
+.mode.sel{border-color:var(--teal);background:#e6f7f7;box-shadow:0 0 0 3px rgba(14,149,148,.18)}
+.mode b{font-size:20px;color:var(--navy)}
+.mode span{display:block;color:var(--muted);margin-top:6px;line-height:1.7}
+.opts{display:flex;flex-wrap:wrap;gap:16px;margin-top:18px;align-items:center}
+.opts label{cursor:pointer;font-size:16px}
+.opts input[type=number]{width:64px;padding:5px;border:1px solid #c4d4e6;border-radius:8px;font-family:inherit}
+.btn{background:var(--teal);color:#fff;border:0;border-radius:14px;padding:14px 30px;font-size:18px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:20px}
+.btn:hover{filter:brightness(1.07)}
+.btn.secondary{background:var(--navy)}
+.btn.ghost{background:#e8eff7;color:var(--navy)}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.topic{background:#e6f7f7;color:#0b6e6d;border-radius:999px;padding:4px 14px;font-weight:700;font-size:14px}
+.timer{font-weight:800;color:var(--coral);font-size:19px}
+.progress{height:12px;background:#e2ebf5;border-radius:999px;margin:16px 0 6px;overflow:hidden}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--yellow));border-radius:999px;transition:width .35s}
+.qtext{font-size:23px;font-weight:700;line-height:1.8;margin:14px 0 18px;white-space:pre-line}
+.qtext code,.opt code,.explain code{background:#eef2f8;border-radius:6px;padding:1px 7px;font-family:Consolas,monospace;display:inline-block}
+.opt{display:block;width:100%;text-align:left;background:#f8fbff;border:2px solid #d7e4f2;border-radius:14px;padding:15px 18px;margin:10px 0;font-size:18px;cursor:pointer;font-family:inherit;line-height:1.7}
+.opt:hover{border-color:var(--teal)}
+.opt.sel{border-color:var(--navy);background:#eaf2fd}
+.opt.correct{border-color:var(--ok);background:#e7f7ee}
+.opt.wrong{border-color:var(--bad);background:#fdecec}
+.opt:disabled{cursor:default;opacity:.95}
+.explain{border-radius:14px;padding:16px 18px;margin-top:16px;line-height:1.9;font-size:17px;display:none}
+.explain.ok{background:#e7f7ee;border:1px solid #b6e4c8}
+.explain.bad{background:#fdecec;border:1px solid #f3c2c2}
+.score{font-size:56px;font-weight:900;color:var(--navy);text-align:center;margin:8px 0}
+.score small{font-size:22px;color:var(--muted)}
+.msg{text-align:center;font-size:20px;font-weight:700}
+table{width:100%;border-collapse:collapse;margin-top:14px}
+th,td{padding:11px;border-bottom:1px solid #e2ebf5;text-align:left;font-size:16px}
+th{color:var(--navy)}
+.bar{height:10px;background:#e2ebf5;border-radius:999px;min-width:90px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--teal)}
+.review{border:1px solid #f3c2c2;background:#fff8f8;border-radius:14px;padding:16px 18px;margin:12px 0;line-height:1.9}
+.review b.q{color:var(--navy)}
+.hidden{display:none}
+.foot{text-align:center;color:var(--muted);margin-top:22px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <span class="pill">Computer / ICT | Grade 9</span>
+    <h1>Interactive Quiz: Object Oriented Programming</h1>
+    <p id="heroSub"></p>
+  </div>
+
+  <div class="card" id="startCard">
+    <b style="font-size:20px;color:var(--navy)">Choose a mode:</b>
+    <div class="modes">
+      <button class="mode sel" id="modePractice"><b>🎯 Practice Mode</b><span>Instant feedback and an explanation after every answer, so you learn as you go.</span></button>
+      <button class="mode" id="modeTest"><b>🏆 Test Mode</b><span>No help while you answer. At the end you get your score, a topic breakdown, and a review of your mistakes.</span></button>
+    </div>
+    <div class="opts">
+      <label><input type="checkbox" id="optShuffle" checked> Shuffle questions</label>
+      <label><input type="checkbox" id="optTimer"> Timer: <input type="number" id="optMinutes" value="15" min="1" max="120"> minutes</label>
+    </div>
+    <button class="btn" id="btnStart">Start Now ▶</button>
+  </div>
+
+  <div class="card hidden" id="quizCard">
+    <div class="topbar">
+      <span class="topic" id="qTopic"></span>
+      <span id="qCount" style="color:var(--muted);font-weight:700"></span>
+      <span class="timer hidden" id="timerBox">⏱ <span id="timerText"></span></span>
+    </div>
+    <div class="progress"><i id="progBar" style="width:0%"></i></div>
+    <div class="qtext" id="qText"></div>
+    <div id="qOpts"></div>
+    <div class="explain" id="qExplain"></div>
+    <button class="btn hidden" id="btnNext">Next →</button>
+  </div>
+
+  <div class="card hidden" id="resultCard">
+    <div class="msg" id="resMsg"></div>
+    <div class="score"><span id="resScore"></span><small id="resTotal"></small></div>
+    <div class="msg" id="resPct" style="color:var(--teal)"></div>
+    <h3 style="color:var(--navy)">Performance by Topic</h3>
+    <table><thead><tr><th>Topic</th><th>Score</th><th style="width:34%"></th></tr></thead><tbody id="topicRows"></tbody></table>
+    <div id="wrongBox"></div>
+    <button class="btn" id="btnRetry">Try Again 🔄</button>
+    <button class="btn ghost" id="btnHome">Back to Start</button>
+  </div>
+  <div class="foot">Interactive quiz prepared by Muse — works offline</div>
+</div>
+<script>
+const QUESTIONS = [{"topic": "OOP & objects", "q": "What is Object-Oriented Programming?", "options": ["An approach where data entities called objects have properties and functionalities", "Programming with no data", "A type of web browser", "Designing only with images"], "answer": 0, "explain": "OOP models objects with properties and behaviour."}, {"topic": "OOP & objects", "q": "How does OOP relate to the real world?", "options": ["Real objects cannot be described", "Real objects have names/properties and perform tasks, like program objects", "Programs cannot store properties", "Only planets are objects"], "answer": 1, "explain": "OOP is inspired by real-world objects."}, {"topic": "OOP & objects", "q": "Why does OOP help as applications become more complicated?", "options": ["It removes all code", "It makes data invisible", "It helps process and organise complex data", "It replaces the browser"], "answer": 2, "explain": "OOP structures complex data and behaviour."}, {"topic": "OOP & objects", "q": "A planet object stores name, colour and size, and can display itself. Name/colour/size are what?", "options": ["Methods only", "Canvas dimensions", "Textures", "Properties of the object"], "answer": 3, "explain": "Stored characteristics are properties."}, {"topic": "OOP & objects", "q": "In an object, a function that performs an action is called what?", "options": ["A method", "A property", "A texture", "A preload"], "answer": 0, "explain": "Object functions are methods."}, {"topic": "Interactive 3D project", "q": "Ishan wants a digital encyclopedia of planets with 3D models and interactivity. Which approach does the lesson use?", "options": ["HTML forms with JSON only", "OOP with p5.js WEBGL 3D graphics", "A Python list only", "Unity prefabs"], "answer": 1, "explain": "The project builds a 3D planet platform in p5.js."}, {"topic": "Interactive 3D project", "q": "Why do modern websites use 3D models and animations?", "options": ["To hide information", "To replace all text", "For better understanding and a good, engaging user experience", "To slow loading on purpose"], "answer": 2, "explain": "3D and interactivity engage users."}, {"topic": "Interactive 3D project", "q": "Google Earth letting you rotate and zoom the Earth is an example of what?", "options": ["A static printed map only", "An HTML form", "A sound synthesis", "An interactive 3D model you can explore from different angles"], "answer": 3, "explain": "Users manipulate the 3D Earth model."}, {"topic": "p5.js WEBGL", "q": "What is the default rendering mode in p5.js and what does it draw?", "options": ["P2D mode for 2D graphics", "WEBGL for 3D by default", "Sound mode", "Text mode"], "answer": 0, "explain": "p5.js defaults to P2D 2D rendering."}, {"topic": "p5.js WEBGL", "q": "How do you enable 3D mode in p5.js?", "options": ["Add a form tag", "Add WEBGL as the third parameter in createCanvas(width, height, WEBGL)", "Install Express", "Change the file to .py"], "answer": 1, "explain": "WEBGL in createCanvas enables 3D."}, {"topic": "p5.js WEBGL", "q": "What extra dimension does WEBGL enable in the browser?", "options": ["The time dimension only", "A fourth colour", "The Z dimension for depth", "A database dimension"], "answer": 2, "explain": "WEBGL adds Z for 3D space."}, {"topic": "p5.js WEBGL", "q": "Which hardware element handles complex calculations for rendering 3D models?", "options": ["The keyboard", "The printer", "The package manager", "The GPU (Graphics Processing Unit)"], "answer": 3, "explain": "GPUs process pixels and 3D shapes in parallel."}, {"topic": "p5.js WEBGL", "q": "In WEBGL mode, where is the origin (0,0,0)?", "options": ["In the centre of the screen", "At the top-left corner", "At the bottom-right", "Outside the canvas"], "answer": 0, "explain": "WEBGL origin is centred, unlike 2D top-left."}, {"topic": "p5.js WEBGL", "q": "In 2D drawing mode, where is point (0,0)?", "options": ["In the centre", "At the top-left corner of the screen", "At the bottom centre", "It does not exist"], "answer": 1, "explain": "2D origin is top-left."}, {"topic": "Planet & textures", "q": "To draw Mars as a 3D planet instead of a flat circle, which command replaces circle()?", "options": ["rect()", "loadSound()", "sphere() with a radius such as 150 pixels", "texture() alone"], "answer": 2, "explain": "sphere() draws the 3D planet."}, {"topic": "Planet & textures", "q": "The first Mars attempt uses a 500x500 canvas, black background and a dark orange circle. Why move to 3D?", "options": ["To delete Mars", "To add a form", "To store JSON", "To make the planet look more realistic than a flat 2D circle"], "answer": 3, "explain": "3D sphere plus texture looks realistic."}, {"topic": "Planet & textures", "q": "What is a texture on a 3D object?", "options": ["A visual surface layer, like a skin wrapped around the geometry", "The object's method", "A type of loop", "A file extension"], "answer": 0, "explain": "Texture wraps surface detail around geometry."}, {"topic": "Planet & textures", "q": "Why does a texture make a sphere look like Mars?", "options": ["It changes the sphere into a cube", "It shows surface colours/patterns such as craters without modelling them in 3D", "It adds sound", "It stores planet data in JSON"], "answer": 1, "explain": "Texture image gives realistic surface detail."}, {"topic": "Planet & textures", "q": "Which texture types are currently supported in the lesson's p5.js use?", "options": ["Only audio", "Only text files", "Images and video", "Only JSON"], "answer": 2, "explain": "Images and video can be textures."}, {"topic": "Planet & textures", "q": "Where is mars.jpg uploaded so the sketch can use it?", "options": ["To package.json", "To the Hierarchy", "To a JSON data file", "To the Sketch Files section"], "answer": 3, "explain": "Texture images go in Sketch Files."}, {"topic": "Planet & textures", "q": "In which function is the Mars image loaded with loadImage() into marsImg?", "options": ["preload(), at the beginning of code execution", "draw() after the sphere only", "setup() deletes it", "console.log()"], "answer": 0, "explain": "preload loads assets before the sketch runs."}, {"topic": "Planet & textures", "q": "What does normalMaterial() do before drawing the sphere?", "options": ["Adds a form label", "Sets a normal material and removes geometrical lines; it is not affected by light", "Loads the image", "Creates a class"], "answer": 1, "explain": "normalMaterial removes the wireframe-like lines."}, {"topic": "Planet & textures", "q": "What does texture(marsImg) do?", "options": ["Deletes the sphere", "Changes canvas to 2D", "Sets the Mars image as the texture for subsequently drawn shapes", "Plays a sound"], "answer": 2, "explain": "texture() applies the image to following shapes."}, {"topic": "p5.js WEBGL", "q": "What is the correct order of execution for preload, setup and draw?", "options": ["draw(), setup(), preload()", "setup(), draw(), preload()", "All run at exactly the same time", "preload() first, then setup(), then draw() repeatedly"], "answer": 3, "explain": "Assets preload, setup runs once, draw repeats."}, {"topic": "OOP & objects", "q": "An array of planet objects lets the user navigate between planets. Why is this better than separate loose variables for each planet?", "options": ["Each object keeps its own properties/methods together and can be handled uniformly", "Arrays delete planet data", "Objects cannot have different values", "It removes the need for textures"], "answer": 0, "explain": "Objects organise each planet's data and behaviour."}];
+let mode='practice', order=[], idx=0, answers=[], timerId=null, remain=0, locked=false;
+const $=id=>document.getElementById(id);
+$('heroSub').textContent = QUESTIONS.length + ' questions from this lesson: understanding, application, and real-life scenarios.';
+function setMode(m){mode=m;$('modePractice').classList.toggle('sel',m==='practice');$('modeTest').classList.toggle('sel',m==='test');}
+$('modePractice').onclick=()=>setMode('practice');
+$('modeTest').onclick=()=>setMode('test');
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function start(){
+  order=QUESTIONS.map((_,i)=>i);
+  if($('optShuffle').checked) shuffle(order);
+  idx=0;answers=new Array(QUESTIONS.length).fill(-1);
+  $('startCard').classList.add('hidden');$('resultCard').classList.add('hidden');$('quizCard').classList.remove('hidden');
+  clearInterval(timerId);
+  if($('optTimer').checked){remain=Math.max(1,parseInt($('optMinutes').value)||15)*60;$('timerBox').classList.remove('hidden');tick();
+    timerId=setInterval(()=>{remain--;tick();if(remain<=0){clearInterval(timerId);finish();}},1000);}
+  else $('timerBox').classList.add('hidden');
+  show();
+}
+function tick(){const m=Math.floor(remain/60),s=remain%60;$('timerText').textContent=m+':'+String(s).padStart(2,'0');}
+function show(){
+  locked=false;
+  const q=QUESTIONS[order[idx]];
+  $('qTopic').textContent=q.topic;
+  $('qCount').textContent='Question '+(idx+1)+' of '+QUESTIONS.length;
+  $('progBar').style.width=(idx/QUESTIONS.length*100)+'%';
+  $('qText').innerHTML=q.q;
+  const box=$('qOpts');box.innerHTML='';
+  q.options.forEach((op,i)=>{
+    const b=document.createElement('button');b.className='opt';b.innerHTML=op;
+    b.onclick=()=>choose(i,b);box.appendChild(b);
+  });
+  $('qExplain').style.display='none';$('btnNext').classList.add('hidden');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function choose(i,btn){
+  if(locked)return;
+  answers[order[idx]]=i;
+  const q=QUESTIONS[order[idx]];
+  const btns=[...$('qOpts').children];
+  if(mode==='practice'){
+    locked=true;
+    btns.forEach((b,j)=>{b.disabled=true;if(j===q.answer)b.classList.add('correct');});
+    if(i!==q.answer)btn.classList.add('wrong');
+    const ex=$('qExplain');
+    ex.className='explain '+(i===q.answer?'ok':'bad');
+    ex.innerHTML=(i===q.answer?'✅ <b>Correct!</b> ':'❌ <b>Not quite.</b> ')+q.explain;
+    ex.style.display='block';
+    $('btnNext').textContent=idx===QUESTIONS.length-1?'Show Result 🏁':'Next →';
+    $('btnNext').classList.remove('hidden');
+  }else{
+    btns.forEach(b=>b.classList.remove('sel'));btn.classList.add('sel');
+    $('btnNext').textContent=idx===QUESTIONS.length-1?'Finish and Show Result 🏁':'Next →';
+    $('btnNext').classList.remove('hidden');
+  }
+}
+$('btnNext').onclick=()=>{if(idx<QUESTIONS.length-1){idx++;show();}else finish();};
+function finish(){
+  clearInterval(timerId);
+  $('quizCard').classList.add('hidden');$('resultCard').classList.remove('hidden');
+  let correct=0;const topics={};
+  QUESTIONS.forEach((q,i)=>{
+    topics[q.topic]=topics[q.topic]||{c:0,t:0};topics[q.topic].t++;
+    if(answers[i]===q.answer){correct++;topics[q.topic].c++;}
+  });
+  const pct=Math.round(correct/QUESTIONS.length*100);
+  $('resScore').textContent=correct;$('resTotal').textContent=' / '+QUESTIONS.length;
+  $('resPct').textContent='Score: '+pct+'%';
+  $('resMsg').textContent=pct>=90?'🌟 Excellent! You mastered this lesson':pct>=75?'👏 Well done! Almost there':pct>=50?'💪 Good effort — review your mistakes and try again':'📚 Keep going — review the lesson and try again';
+  $('topicRows').innerHTML=Object.entries(topics).map(([t,v])=>{
+    const p=Math.round(v.c/v.t*100);
+    return '<tr><td>'+t+'</td><td>'+v.c+' / '+v.t+'</td><td><div class="bar"><i style="width:'+p+'%"></i></div></td></tr>';
+  }).join('');
+  const wrong=QUESTIONS.map((q,i)=>({q,i})).filter(({q,i})=>answers[i]!==q.answer);
+  $('wrongBox').innerHTML=wrong.length?'<h3 style="color:var(--navy)">Review Your Mistakes ('+wrong.length+')</h3>'+wrong.map(({q,i})=>
+    '<div class="review"><b class="q">'+q.q+'</b><br>Your answer: '+(answers[i]>=0?q.options[answers[i]]:'— no answer —')+'<br>Correct answer: <b>'+q.options[q.answer]+'</b><br>'+q.explain+'</div>').join('')
+    :'<p class="msg" style="margin-top:18px">🎉 No mistakes! Every answer was correct.</p>';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+$('btnStart').onclick=start;
+$('btnRetry').onclick=start;
+$('btnHome').onclick=()=>{$('resultCard').classList.add('hidden');$('startCard').classList.remove('hidden');};
+</script>
+</body>
+</html>

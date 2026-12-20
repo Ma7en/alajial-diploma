@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interactive Quiz | Animation and Transition</title>
+<style>
+*{box-sizing:border-box}
+:root{--navy:#123a6d;--teal:#0e9594;--coral:#ff7a59;--yellow:#ffc53d;--bg:#eef4fb;--card:#fff;--text:#1d2b3a;--muted:#5b6b7c;--ok:#1a9e54;--bad:#d64545}
+body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:linear-gradient(160deg,#dbeafe,#eef4fb 45%,#fff7e6);color:var(--text);min-height:100vh}
+.wrap{max-width:860px;margin:0 auto;padding:22px 16px 60px}
+.hero{background:linear-gradient(135deg,var(--navy),#1b5fa8);color:#fff;border-radius:22px;padding:28px 26px;box-shadow:0 14px 34px rgba(18,58,109,.28)}
+.hero .pill{display:inline-block;background:var(--yellow);color:#5a3d00;font-weight:700;border-radius:999px;padding:4px 14px;font-size:14px}
+.hero h1{margin:12px 0 6px;font-size:34px}
+.hero p{margin:0;opacity:.92;font-size:17px}
+.card{background:var(--card);border-radius:20px;padding:24px;margin-top:18px;box-shadow:0 8px 24px rgba(18,58,109,.10)}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+@media(max-width:560px){.modes{grid-template-columns:1fr}.hero h1{font-size:27px}}
+.mode{border:2px solid #d7e4f2;border-radius:16px;padding:18px;cursor:pointer;text-align:left;background:#f8fbff;font-family:inherit}
+.mode:hover{border-color:var(--teal)}
+.mode.sel{border-color:var(--teal);background:#e6f7f7;box-shadow:0 0 0 3px rgba(14,149,148,.18)}
+.mode b{font-size:20px;color:var(--navy)}
+.mode span{display:block;color:var(--muted);margin-top:6px;line-height:1.7}
+.opts{display:flex;flex-wrap:wrap;gap:16px;margin-top:18px;align-items:center}
+.opts label{cursor:pointer;font-size:16px}
+.opts input[type=number]{width:64px;padding:5px;border:1px solid #c4d4e6;border-radius:8px;font-family:inherit}
+.btn{background:var(--teal);color:#fff;border:0;border-radius:14px;padding:14px 30px;font-size:18px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:20px}
+.btn:hover{filter:brightness(1.07)}
+.btn.secondary{background:var(--navy)}
+.btn.ghost{background:#e8eff7;color:var(--navy)}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.topic{background:#e6f7f7;color:#0b6e6d;border-radius:999px;padding:4px 14px;font-weight:700;font-size:14px}
+.timer{font-weight:800;color:var(--coral);font-size:19px}
+.progress{height:12px;background:#e2ebf5;border-radius:999px;margin:16px 0 6px;overflow:hidden}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--yellow));border-radius:999px;transition:width .35s}
+.qtext{font-size:23px;font-weight:700;line-height:1.8;margin:14px 0 18px;white-space:pre-line}
+.qtext code,.opt code,.explain code{background:#eef2f8;border-radius:6px;padding:1px 7px;font-family:Consolas,monospace;display:inline-block}
+.opt{display:block;width:100%;text-align:left;background:#f8fbff;border:2px solid #d7e4f2;border-radius:14px;padding:15px 18px;margin:10px 0;font-size:18px;cursor:pointer;font-family:inherit;line-height:1.7}
+.opt:hover{border-color:var(--teal)}
+.opt.sel{border-color:var(--navy);background:#eaf2fd}
+.opt.correct{border-color:var(--ok);background:#e7f7ee}
+.opt.wrong{border-color:var(--bad);background:#fdecec}
+.opt:disabled{cursor:default;opacity:.95}
+.explain{border-radius:14px;padding:16px 18px;margin-top:16px;line-height:1.9;font-size:17px;display:none}
+.explain.ok{background:#e7f7ee;border:1px solid #b6e4c8}
+.explain.bad{background:#fdecec;border:1px solid #f3c2c2}
+.score{font-size:56px;font-weight:900;color:var(--navy);text-align:center;margin:8px 0}
+.score small{font-size:22px;color:var(--muted)}
+.msg{text-align:center;font-size:20px;font-weight:700}
+table{width:100%;border-collapse:collapse;margin-top:14px}
+th,td{padding:11px;border-bottom:1px solid #e2ebf5;text-align:left;font-size:16px}
+th{color:var(--navy)}
+.bar{height:10px;background:#e2ebf5;border-radius:999px;min-width:90px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--teal)}
+.review{border:1px solid #f3c2c2;background:#fff8f8;border-radius:14px;padding:16px 18px;margin:12px 0;line-height:1.9}
+.review b.q{color:var(--navy)}
+.hidden{display:none}
+.foot{text-align:center;color:var(--muted);margin-top:22px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <span class="pill">Computer / ICT | Grade 4</span>
+    <h1>Interactive Quiz: Animation and Transition</h1>
+    <p id="heroSub"></p>
+  </div>
+
+  <div class="card" id="startCard">
+    <b style="font-size:20px;color:var(--navy)">Choose a mode:</b>
+    <div class="modes">
+      <button class="mode sel" id="modePractice"><b>🎯 Practice Mode</b><span>Instant feedback and an explanation after every answer, so you learn as you go.</span></button>
+      <button class="mode" id="modeTest"><b>🏆 Test Mode</b><span>No help while you answer. At the end you get your score, a topic breakdown, and a review of your mistakes.</span></button>
+    </div>
+    <div class="opts">
+      <label><input type="checkbox" id="optShuffle" checked> Shuffle questions</label>
+      <label><input type="checkbox" id="optTimer"> Timer: <input type="number" id="optMinutes" value="15" min="1" max="120"> minutes</label>
+    </div>
+    <button class="btn" id="btnStart">Start Now ▶</button>
+  </div>
+
+  <div class="card hidden" id="quizCard">
+    <div class="topbar">
+      <span class="topic" id="qTopic"></span>
+      <span id="qCount" style="color:var(--muted);font-weight:700"></span>
+      <span class="timer hidden" id="timerBox">⏱ <span id="timerText"></span></span>
+    </div>
+    <div class="progress"><i id="progBar" style="width:0%"></i></div>
+    <div class="qtext" id="qText"></div>
+    <div id="qOpts"></div>
+    <div class="explain" id="qExplain"></div>
+    <button class="btn hidden" id="btnNext">Next →</button>
+  </div>
+
+  <div class="card hidden" id="resultCard">
+    <div class="msg" id="resMsg"></div>
+    <div class="score"><span id="resScore"></span><small id="resTotal"></small></div>
+    <div class="msg" id="resPct" style="color:var(--teal)"></div>
+    <h3 style="color:var(--navy)">Performance by Topic</h3>
+    <table><thead><tr><th>Topic</th><th>Score</th><th style="width:34%"></th></tr></thead><tbody id="topicRows"></tbody></table>
+    <div id="wrongBox"></div>
+    <button class="btn" id="btnRetry">Try Again 🔄</button>
+    <button class="btn ghost" id="btnHome">Back to Start</button>
+  </div>
+  <div class="foot">Interactive quiz prepared by Muse — works offline</div>
+</div>
+<script>
+const QUESTIONS = [{"topic": "Themes", "q": "What is a theme in PowerPoint?", "options": ["A ready-made combination of colours, fonts and effects", "A type of printer", "A slide number", "A single photograph"], "answer": 0, "explain": "A theme gives slides a matching design."}, {"topic": "Themes", "q": "Why add a theme to all slides?", "options": ["So slides become videos", "So they look like parts of the same project", "So the file cannot be saved", "So the text disappears"], "answer": 1, "explain": "Matching colours and fonts show the slides belong together."}, {"topic": "Themes", "q": "On which tab do you find Themes?", "options": ["Insert", "File", "Design", "Transitions"], "answer": 2, "explain": "Themes are on the Design tab of the Ribbon."}, {"topic": "Themes", "q": "What do Variants change?", "options": ["The file name", "The speaker's voice", "The number of slides", "The colour version of the theme"], "answer": 3, "explain": "Variants keep the theme's look but change its colours."}, {"topic": "Themes", "q": "To duplicate a presentation and keep the original unchanged, use…", "options": ["Save As with a new name", "Close without saving", "Delete", "Print"], "answer": 0, "explain": "Save As lets you choose a new name and location."}, {"topic": "Transitions", "q": "What is a transition?", "options": ["A picture inside a slide", "A motion effect when moving from one slide to the next", "A spelling check", "A type of font"], "answer": 1, "explain": "Transitions appear in Slide Show view between slides."}, {"topic": "Transitions", "q": "Which is a category of transitions in the lesson?", "options": ["Tiny", "Square only", "Subtle", "Loud"], "answer": 2, "explain": "The three categories are Subtle, Exciting and Dynamic Content."}, {"topic": "Transitions", "q": "Exciting transitions are…", "options": ["Only for printing", "Always invisible", "Used to type text", "More complex, eye-catching slide-change effects"], "answer": 3, "explain": "Exciting transitions use complex animations between slides."}, {"topic": "Transitions", "q": "Dynamic Content transitions work with…", "options": ["Placeholders, not whole slides", "Saved files", "Only photographs", "The keyboard"], "answer": 0, "explain": "They animate placeholder content rather than the entire slide."}, {"topic": "Transitions", "q": "Why should transitions be used in moderation?", "options": ["They make text bigger", "Too many can distract the audience from the content", "They delete slides", "They stop the slideshow"], "answer": 1, "explain": "A simple transition per slide keeps attention on the message."}, {"topic": "Animations", "q": "Effect Options for a transition can decide…", "options": ["The computer's speed", "The author's name", "The direction the slide moves from", "The number of words"], "answer": 2, "explain": "Slides can move from the bottom, top, left or right."}, {"topic": "Animations", "q": "What is an animation in PowerPoint?", "options": ["Changing the file name", "Adding a new computer", "Printing all slides", "Movement of content on a slide"], "answer": 3, "explain": "Animation moves titles, images or text on a slide."}, {"topic": "Animations", "q": "An Entrance animation controls…", "options": ["How an object comes onto the slide", "How many slides exist", "How a file is saved", "How loud the speaker is"], "answer": 0, "explain": "Entrance effects control how objects appear."}, {"topic": "Animations", "q": "An Emphasis animation happens when…", "options": ["The slide is deleted", "The object is already on the slide", "A new file is created", "The presentation is closed"], "answer": 1, "explain": "Emphasis effects act on objects already visible, often on a click."}, {"topic": "Animations", "q": "A title should fly in from the side. Which animation type is needed?", "options": ["Exit", "Transition only", "Entrance", "Theme"], "answer": 2, "explain": "Flying in is an entrance effect."}, {"topic": "Slideshow and design", "q": "A picture should grow bigger to grab attention while it is already showing. Use…", "options": ["A Variant", "Save As", "An Entrance animation", "An Emphasis animation"], "answer": 3, "explain": "Emphasis effects change objects already on the slide."}, {"topic": "Slideshow and design", "q": "Which key runs the slideshow from the beginning?", "options": ["F5", "Esc", "Spacebar only to start", "Ctrl + A"], "answer": 0, "explain": "F5 starts the slide show so you can check transitions."}, {"topic": "Slideshow and design", "q": "To apply a transition, first you…", "options": ["Rename the file", "Select the slide in the Slide Navigation pane", "Delete the slide", "Turn off the monitor"], "answer": 1, "explain": "The transition applies to the selected slide."}, {"topic": "Slideshow and design", "q": "A teacher's title and images pop up and move around. This is mainly…", "options": ["A printer setting", "A theme only", "Animation", "A file format"], "answer": 2, "explain": "Movement of content on the slide is animation."}, {"topic": "Slideshow and design", "q": "Best plan for a water-pollution presentation?", "options": ["Use a different wild transition on every slide", "Hide all text", "Remove all images", "Apply a theme, add subtle transitions, animate key content"], "answer": 3, "explain": "A theme plus gentle effects keeps it clear and attractive."}];
+let mode='practice', order=[], idx=0, answers=[], timerId=null, remain=0, locked=false;
+const $=id=>document.getElementById(id);
+$('heroSub').textContent = QUESTIONS.length + ' questions from this lesson: understanding, application, and real-life scenarios.';
+function setMode(m){mode=m;$('modePractice').classList.toggle('sel',m==='practice');$('modeTest').classList.toggle('sel',m==='test');}
+$('modePractice').onclick=()=>setMode('practice');
+$('modeTest').onclick=()=>setMode('test');
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function start(){
+  order=QUESTIONS.map((_,i)=>i);
+  if($('optShuffle').checked) shuffle(order);
+  idx=0;answers=new Array(QUESTIONS.length).fill(-1);
+  $('startCard').classList.add('hidden');$('resultCard').classList.add('hidden');$('quizCard').classList.remove('hidden');
+  clearInterval(timerId);
+  if($('optTimer').checked){remain=Math.max(1,parseInt($('optMinutes').value)||15)*60;$('timerBox').classList.remove('hidden');tick();
+    timerId=setInterval(()=>{remain--;tick();if(remain<=0){clearInterval(timerId);finish();}},1000);}
+  else $('timerBox').classList.add('hidden');
+  show();
+}
+function tick(){const m=Math.floor(remain/60),s=remain%60;$('timerText').textContent=m+':'+String(s).padStart(2,'0');}
+function show(){
+  locked=false;
+  const q=QUESTIONS[order[idx]];
+  $('qTopic').textContent=q.topic;
+  $('qCount').textContent='Question '+(idx+1)+' of '+QUESTIONS.length;
+  $('progBar').style.width=(idx/QUESTIONS.length*100)+'%';
+  $('qText').innerHTML=q.q;
+  const box=$('qOpts');box.innerHTML='';
+  q.options.forEach((op,i)=>{
+    const b=document.createElement('button');b.className='opt';b.innerHTML=op;
+    b.onclick=()=>choose(i,b);box.appendChild(b);
+  });
+  $('qExplain').style.display='none';$('btnNext').classList.add('hidden');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function choose(i,btn){
+  if(locked)return;
+  answers[order[idx]]=i;
+  const q=QUESTIONS[order[idx]];
+  const btns=[...$('qOpts').children];
+  if(mode==='practice'){
+    locked=true;
+    btns.forEach((b,j)=>{b.disabled=true;if(j===q.answer)b.classList.add('correct');});
+    if(i!==q.answer)btn.classList.add('wrong');
+    const ex=$('qExplain');
+    ex.className='explain '+(i===q.answer?'ok':'bad');
+    ex.innerHTML=(i===q.answer?'✅ <b>Correct!</b> ':'❌ <b>Not quite.</b> ')+q.explain;
+    ex.style.display='block';
+    $('btnNext').textContent=idx===QUESTIONS.length-1?'Show Result 🏁':'Next →';
+    $('btnNext').classList.remove('hidden');
+  }else{
+    btns.forEach(b=>b.classList.remove('sel'));btn.classList.add('sel');
+    $('btnNext').textContent=idx===QUESTIONS.length-1?'Finish and Show Result 🏁':'Next →';
+    $('btnNext').classList.remove('hidden');
+  }
+}
+$('btnNext').onclick=()=>{if(idx<QUESTIONS.length-1){idx++;show();}else finish();};
+function finish(){
+  clearInterval(timerId);
+  $('quizCard').classList.add('hidden');$('resultCard').classList.remove('hidden');
+  let correct=0;const topics={};
+  QUESTIONS.forEach((q,i)=>{
+    topics[q.topic]=topics[q.topic]||{c:0,t:0};topics[q.topic].t++;
+    if(answers[i]===q.answer){correct++;topics[q.topic].c++;}
+  });
+  const pct=Math.round(correct/QUESTIONS.length*100);
+  $('resScore').textContent=correct;$('resTotal').textContent=' / '+QUESTIONS.length;
+  $('resPct').textContent='Score: '+pct+'%';
+  $('resMsg').textContent=pct>=90?'🌟 Excellent! You mastered this lesson':pct>=75?'👏 Well done! Almost there':pct>=50?'💪 Good effort — review your mistakes and try again':'📚 Keep going — review the lesson and try again';
+  $('topicRows').innerHTML=Object.entries(topics).map(([t,v])=>{
+    const p=Math.round(v.c/v.t*100);
+    return '<tr><td>'+t+'</td><td>'+v.c+' / '+v.t+'</td><td><div class="bar"><i style="width:'+p+'%"></i></div></td></tr>';
+  }).join('');
+  const wrong=QUESTIONS.map((q,i)=>({q,i})).filter(({q,i})=>answers[i]!==q.answer);
+  $('wrongBox').innerHTML=wrong.length?'<h3 style="color:var(--navy)">Review Your Mistakes ('+wrong.length+')</h3>'+wrong.map(({q,i})=>
+    '<div class="review"><b class="q">'+q.q+'</b><br>Your answer: '+(answers[i]>=0?q.options[answers[i]]:'— no answer —')+'<br>Correct answer: <b>'+q.options[q.answer]+'</b><br>'+q.explain+'</div>').join('')
+    :'<p class="msg" style="margin-top:18px">🎉 No mistakes! Every answer was correct.</p>';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+$('btnStart').onclick=start;
+$('btnRetry').onclick=start;
+$('btnHome').onclick=()=>{$('resultCard').classList.add('hidden');$('startCard').classList.remove('hidden');};
+</script>
+</body>
+</html>

@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interactive Quiz | Joins &amp; Foreign Keys</title>
+<style>
+*{box-sizing:border-box}
+:root{--navy:#123a6d;--teal:#0e9594;--coral:#ff7a59;--yellow:#ffc53d;--bg:#eef4fb;--card:#fff;--text:#1d2b3a;--muted:#5b6b7c;--ok:#1a9e54;--bad:#d64545}
+body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:linear-gradient(160deg,#dbeafe,#eef4fb 45%,#fff7e6);color:var(--text);min-height:100vh}
+.wrap{max-width:860px;margin:0 auto;padding:22px 16px 60px}
+.hero{background:linear-gradient(135deg,var(--navy),#1b5fa8);color:#fff;border-radius:22px;padding:28px 26px;box-shadow:0 14px 34px rgba(18,58,109,.28)}
+.hero .pill{display:inline-block;background:var(--yellow);color:#5a3d00;font-weight:700;border-radius:999px;padding:4px 14px;font-size:14px}
+.hero h1{margin:12px 0 6px;font-size:34px}
+.hero p{margin:0;opacity:.92;font-size:17px}
+.card{background:var(--card);border-radius:20px;padding:24px;margin-top:18px;box-shadow:0 8px 24px rgba(18,58,109,.10)}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+@media(max-width:560px){.modes{grid-template-columns:1fr}.hero h1{font-size:27px}}
+.mode{border:2px solid #d7e4f2;border-radius:16px;padding:18px;cursor:pointer;text-align:left;background:#f8fbff;font-family:inherit}
+.mode:hover{border-color:var(--teal)}
+.mode.sel{border-color:var(--teal);background:#e6f7f7;box-shadow:0 0 0 3px rgba(14,149,148,.18)}
+.mode b{font-size:20px;color:var(--navy)}
+.mode span{display:block;color:var(--muted);margin-top:6px;line-height:1.7}
+.opts{display:flex;flex-wrap:wrap;gap:16px;margin-top:18px;align-items:center}
+.opts label{cursor:pointer;font-size:16px}
+.opts input[type=number]{width:64px;padding:5px;border:1px solid #c4d4e6;border-radius:8px;font-family:inherit}
+.btn{background:var(--teal);color:#fff;border:0;border-radius:14px;padding:14px 30px;font-size:18px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:20px}
+.btn:hover{filter:brightness(1.07)}
+.btn.secondary{background:var(--navy)}
+.btn.ghost{background:#e8eff7;color:var(--navy)}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.topic{background:#e6f7f7;color:#0b6e6d;border-radius:999px;padding:4px 14px;font-weight:700;font-size:14px}
+.timer{font-weight:800;color:var(--coral);font-size:19px}
+.progress{height:12px;background:#e2ebf5;border-radius:999px;margin:16px 0 6px;overflow:hidden}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--yellow));border-radius:999px;transition:width .35s}
+.qtext{font-size:23px;font-weight:700;line-height:1.8;margin:14px 0 18px;white-space:pre-line}
+.qtext code,.opt code,.explain code{background:#eef2f8;border-radius:6px;padding:1px 7px;font-family:Consolas,monospace;display:inline-block}
+.opt{display:block;width:100%;text-align:left;background:#f8fbff;border:2px solid #d7e4f2;border-radius:14px;padding:15px 18px;margin:10px 0;font-size:18px;cursor:pointer;font-family:inherit;line-height:1.7}
+.opt:hover{border-color:var(--teal)}
+.opt.sel{border-color:var(--navy);background:#eaf2fd}
+.opt.correct{border-color:var(--ok);background:#e7f7ee}
+.opt.wrong{border-color:var(--bad);background:#fdecec}
+.opt:disabled{cursor:default;opacity:.95}
+.explain{border-radius:14px;padding:16px 18px;margin-top:16px;line-height:1.9;font-size:17px;display:none}
+.explain.ok{background:#e7f7ee;border:1px solid #b6e4c8}
+.explain.bad{background:#fdecec;border:1px solid #f3c2c2}
+.score{font-size:56px;font-weight:900;color:var(--navy);text-align:center;margin:8px 0}
+.score small{font-size:22px;color:var(--muted)}
+.msg{text-align:center;font-size:20px;font-weight:700}
+table{width:100%;border-collapse:collapse;margin-top:14px}
+th,td{padding:11px;border-bottom:1px solid #e2ebf5;text-align:left;font-size:16px}
+th{color:var(--navy)}
+.bar{height:10px;background:#e2ebf5;border-radius:999px;min-width:90px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--teal)}
+.review{border:1px solid #f3c2c2;background:#fff8f8;border-radius:14px;padding:16px 18px;margin:12px 0;line-height:1.9}
+.review b.q{color:var(--navy)}
+.hidden{display:none}
+.foot{text-align:center;color:var(--muted);margin-top:22px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <span class="pill">Computer / ICT | Grade 11</span>
+    <h1>Interactive Quiz: Joins &amp; Foreign Keys</h1>
+    <p id="heroSub"></p>
+  </div>
+
+  <div class="card" id="startCard">
+    <b style="font-size:20px;color:var(--navy)">Choose a mode:</b>
+    <div class="modes">
+      <button class="mode sel" id="modePractice"><b>🎯 Practice Mode</b><span>Instant feedback and an explanation after every answer, so you learn as you go.</span></button>
+      <button class="mode" id="modeTest"><b>🏆 Test Mode</b><span>No help while you answer. At the end you get your score, a topic breakdown, and a review of your mistakes.</span></button>
+    </div>
+    <div class="opts">
+      <label><input type="checkbox" id="optShuffle" checked> Shuffle questions</label>
+      <label><input type="checkbox" id="optTimer"> Timer: <input type="number" id="optMinutes" value="15" min="1" max="120"> minutes</label>
+    </div>
+    <button class="btn" id="btnStart">Start Now ▶</button>
+  </div>
+
+  <div class="card hidden" id="quizCard">
+    <div class="topbar">
+      <span class="topic" id="qTopic"></span>
+      <span id="qCount" style="color:var(--muted);font-weight:700"></span>
+      <span class="timer hidden" id="timerBox">⏱ <span id="timerText"></span></span>
+    </div>
+    <div class="progress"><i id="progBar" style="width:0%"></i></div>
+    <div class="qtext" id="qText"></div>
+    <div id="qOpts"></div>
+    <div class="explain" id="qExplain"></div>
+    <button class="btn hidden" id="btnNext">Next →</button>
+  </div>
+
+  <div class="card hidden" id="resultCard">
+    <div class="msg" id="resMsg"></div>
+    <div class="score"><span id="resScore"></span><small id="resTotal"></small></div>
+    <div class="msg" id="resPct" style="color:var(--teal)"></div>
+    <h3 style="color:var(--navy)">Performance by Topic</h3>
+    <table><thead><tr><th>Topic</th><th>Score</th><th style="width:34%"></th></tr></thead><tbody id="topicRows"></tbody></table>
+    <div id="wrongBox"></div>
+    <button class="btn" id="btnRetry">Try Again 🔄</button>
+    <button class="btn ghost" id="btnHome">Back to Start</button>
+  </div>
+  <div class="foot">Interactive quiz prepared by Muse — works offline</div>
+</div>
+<script>
+const QUESTIONS = [{"topic": "Concepts", "q": "A database is best described as:", "options": ["A structured collection of related data stored electronically", "A single text file with no structure", "A type of computer monitor", "A programming language"], "answer": 0, "explain": "Databases organise related data in an electronic system."}, {"topic": "Concepts", "q": "In a table, rows and columns represent:", "options": ["Databases and servers", "Records and fields", "Users and passwords", "Files and folders"], "answer": 1, "explain": "Rows are records; columns are fields."}, {"topic": "Concepts", "q": "What does a DBMS allow users to do?", "options": ["Design web page colours only", "Repair hardware", "Create, maintain and use a database", "Browse the internet"], "answer": 2, "explain": "A DBMS is software for creating and managing databases."}, {"topic": "Concepts", "q": "An RDBMS differs from a basic DBMS because it:", "options": ["Stores data only on paper", "Cannot use SQL", "Has no tables", "Defines relationships between separate tables"], "answer": 3, "explain": "Relational systems link tables through relationships."}, {"topic": "Concepts", "q": "SQL is used to:", "options": ["Manage data in a relational database", "Style web pages", "Create images", "Connect monitors"], "answer": 0, "explain": "SQL is the standard language for RDBMS data management."}, {"topic": "SQL commands", "q": "Which command creates a new database named SchoolDB?", "options": ["MAKE SchoolDB;", "CREATE DATABASE SchoolDB;", "INSERT SchoolDB;", "SELECT SchoolDB;"], "answer": 1, "explain": "CREATE DATABASE creates a database; commands end with a semicolon."}, {"topic": "SQL commands", "q": "After creating a database, which command selects it for use?", "options": ["OPEN SchoolDB;", "START SchoolDB;", "USE SchoolDB;", "RUN SchoolDB;"], "answer": 2, "explain": "USE specifies the database to work with."}, {"topic": "SQL commands", "q": "SQL commands are case-insensitive, meaning:", "options": ["Only uppercase works", "Only lowercase works", "Case changes the data", "CREATE and create are treated the same"], "answer": 3, "explain": "The lesson notes SQL commands can be written in either case."}, {"topic": "Data types", "q": "Which data type is suitable for student_age?", "options": ["INT", "VARCHAR", "DATE", "BOOLEAN"], "answer": 0, "explain": "INT stores numeric values such as age."}, {"topic": "Data types", "q": "Which data type best stores a student's email address?", "options": ["INT", "VARCHAR", "FLOAT", "BOOLEAN"], "answer": 1, "explain": "VARCHAR stores strings such as emails and names."}, {"topic": "Data types", "q": "A date of birth field should use which type?", "options": ["TEXT only", "FLOAT", "DATE", "INT"], "answer": 2, "explain": "DATE stores date values."}, {"topic": "Keys", "q": "A primary key must be:", "options": ["The same for all rows", "Always a student's name", "Optional in every table", "Unique and not NULL for each record"], "answer": 3, "explain": "Primary keys uniquely identify records and cannot be NULL."}, {"topic": "Keys", "q": "Why is student_id a better primary key than student_name?", "options": ["IDs are unique, while names can repeat", "Names are always numbers", "IDs cannot be stored", "Names are too short"], "answer": 0, "explain": "Two students can share a name, but IDs differ."}, {"topic": "SQL commands", "q": "Which command adds a new student record?", "options": ["SELECT INTO Students;", "INSERT INTO Students VALUES (6, 'Sara', 'sara@mail.com', 19);", "CREATE RECORD Students;", "ADD ROW Students;"], "answer": 1, "explain": "INSERT adds records to a table."}, {"topic": "SQL commands", "q": "When inserting without listing field names, values must be:", "options": ["In alphabetical order", "All text", "Given in the correct column order", "Left empty"], "answer": 2, "explain": "Without field names, order must match the table definition."}, {"topic": "SQL commands", "q": "In SELECT * FROM Students;, the * means:", "options": ["Multiply the values", "Only the first row", "Delete all fields", "All fields in the table"], "answer": 3, "explain": "* is a wildcard representing all fields."}, {"topic": "Foreign key", "q": "A foreign key is a field that:", "options": ["Refers to the primary key of another table", "Is always encrypted", "Deletes duplicate rows", "Stores images"], "answer": 0, "explain": "Foreign keys link tables by referencing a primary key."}, {"topic": "Foreign key", "q": "In Students and Projects, Projects is the child table because it:", "options": ["Has more columns", "Contains the foreign key student_id", "Was created first", "Stores emails"], "answer": 1, "explain": "The table containing the foreign key is the child table."}, {"topic": "Foreign key", "q": "Students is the parent table because it:", "options": ["Contains project descriptions", "Has no primary key", "Contains the referenced primary key", "Is stored on paper"], "answer": 2, "explain": "The referenced primary key is in the parent table."}, {"topic": "Foreign key", "q": "A project row has student_id = 1. This tells us:", "options": ["The project has one description", "The student is 1 year old", "There is only one project", "The project is assigned to the student whose ID is 1"], "answer": 3, "explain": "The foreign key identifies which student owns the project."}, {"topic": "Foreign key", "q": "The data type of a foreign key should be:", "options": ["The same as the referenced primary key", "Always TEXT", "Always DATE", "Different from the primary key"], "answer": 0, "explain": "Matching types are required for the reference."}, {"topic": "Foreign key", "q": "Which syntax correctly declares a foreign key?", "options": ["FOREIGN student_id TO Students", "FOREIGN KEY (student_id) REFERENCES Students(student_id)", "LINK student_id Students", "KEY student_id FROM Students"], "answer": 1, "explain": "FOREIGN KEY ... REFERENCES defines the link."}, {"topic": "Foreign key", "q": "Foreign keys help data integrity by:", "options": ["Allowing any random student_id", "Duplicating student data", "Ensuring each project links to a valid student", "Removing primary keys"], "answer": 2, "explain": "References must point to existing parent records."}, {"topic": "Foreign key", "q": "Why store students and projects in separate tables instead of one big table?", "options": ["To make queries impossible", "To use more paper", "Separate tables cannot be linked", "To organise data and avoid repeating student details for every project"], "answer": 3, "explain": "Related tables reduce redundancy and inconsistency."}, {"topic": "Foreign key", "q": "To list each project with its student's name, you would use a:", "options": ["JOIN between Projects and Students on student_id", "DELETE command", "CREATE DATABASE command", "VARCHAR field"], "answer": 0, "explain": "Joins retrieve related data from multiple tables."}];
+let mode='practice', order=[], idx=0, answers=[], timerId=null, remain=0, locked=false;
+const $=id=>document.getElementById(id);
+$('heroSub').textContent = QUESTIONS.length + ' questions from this lesson: understanding, application, and real-life scenarios.';
+function setMode(m){mode=m;$('modePractice').classList.toggle('sel',m==='practice');$('modeTest').classList.toggle('sel',m==='test');}
+$('modePractice').onclick=()=>setMode('practice');
+$('modeTest').onclick=()=>setMode('test');
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function start(){
+  order=QUESTIONS.map((_,i)=>i);
+  if($('optShuffle').checked) shuffle(order);
+  idx=0;answers=new Array(QUESTIONS.length).fill(-1);
+  $('startCard').classList.add('hidden');$('resultCard').classList.add('hidden');$('quizCard').classList.remove('hidden');
+  clearInterval(timerId);
+  if($('optTimer').checked){remain=Math.max(1,parseInt($('optMinutes').value)||15)*60;$('timerBox').classList.remove('hidden');tick();
+    timerId=setInterval(()=>{remain--;tick();if(remain<=0){clearInterval(timerId);finish();}},1000);}
+  else $('timerBox').classList.add('hidden');
+  show();
+}
+function tick(){const m=Math.floor(remain/60),s=remain%60;$('timerText').textContent=m+':'+String(s).padStart(2,'0');}
+function show(){
+  locked=false;
+  const q=QUESTIONS[order[idx]];
+  $('qTopic').textContent=q.topic;
+  $('qCount').textContent='Question '+(idx+1)+' of '+QUESTIONS.length;
+  $('progBar').style.width=(idx/QUESTIONS.length*100)+'%';
+  $('qText').innerHTML=q.q;
+  const box=$('qOpts');box.innerHTML='';
+  q.options.forEach((op,i)=>{
+    const b=document.createElement('button');b.className='opt';b.innerHTML=op;
+    b.onclick=()=>choose(i,b);box.appendChild(b);
+  });
+  $('qExplain').style.display='none';$('btnNext').classList.add('hidden');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function choose(i,btn){
+  if(locked)return;
+  answers[order[idx]]=i;
+  const q=QUESTIONS[order[idx]];
+  const btns=[...$('qOpts').children];
+  if(mode==='practice'){
+    locked=true;
+    btns.forEach((b,j)=>{b.disabled=true;if(j===q.answer)b.classList.add('correct');});
+    if(i!==q.answer)btn.classList.add('wrong');
+    const ex=$('qExplain');
+    ex.className='explain '+(i===q.answer?'ok':'bad');
+    ex.innerHTML=(i===q.answer?'✅ <b>Correct!</b> ':'❌ <b>Not quite.</b> ')+q.explain;
+    ex.style.display='block';
+    $('btnNext').textContent=idx===QUESTIONS.length-1?'Show Result 🏁':'Next →';
+    $('btnNext').classList.remove('hidden');
+  }else{
+    btns.forEach(b=>b.classList.remove('sel'));btn.classList.add('sel');
+    $('btnNext').textContent=idx===QUESTIONS.length-1?'Finish and Show Result 🏁':'Next →';
+    $('btnNext').classList.remove('hidden');
+  }
+}
+$('btnNext').onclick=()=>{if(idx<QUESTIONS.length-1){idx++;show();}else finish();};
+function finish(){
+  clearInterval(timerId);
+  $('quizCard').classList.add('hidden');$('resultCard').classList.remove('hidden');
+  let correct=0;const topics={};
+  QUESTIONS.forEach((q,i)=>{
+    topics[q.topic]=topics[q.topic]||{c:0,t:0};topics[q.topic].t++;
+    if(answers[i]===q.answer){correct++;topics[q.topic].c++;}
+  });
+  const pct=Math.round(correct/QUESTIONS.length*100);
+  $('resScore').textContent=correct;$('resTotal').textContent=' / '+QUESTIONS.length;
+  $('resPct').textContent='Score: '+pct+'%';
+  $('resMsg').textContent=pct>=90?'🌟 Excellent! You mastered this lesson':pct>=75?'👏 Well done! Almost there':pct>=50?'💪 Good effort — review your mistakes and try again':'📚 Keep going — review the lesson and try again';
+  $('topicRows').innerHTML=Object.entries(topics).map(([t,v])=>{
+    const p=Math.round(v.c/v.t*100);
+    return '<tr><td>'+t+'</td><td>'+v.c+' / '+v.t+'</td><td><div class="bar"><i style="width:'+p+'%"></i></div></td></tr>';
+  }).join('');
+  const wrong=QUESTIONS.map((q,i)=>({q,i})).filter(({q,i})=>answers[i]!==q.answer);
+  $('wrongBox').innerHTML=wrong.length?'<h3 style="color:var(--navy)">Review Your Mistakes ('+wrong.length+')</h3>'+wrong.map(({q,i})=>
+    '<div class="review"><b class="q">'+q.q+'</b><br>Your answer: '+(answers[i]>=0?q.options[answers[i]]:'— no answer —')+'<br>Correct answer: <b>'+q.options[q.answer]+'</b><br>'+q.explain+'</div>').join('')
+    :'<p class="msg" style="margin-top:18px">🎉 No mistakes! Every answer was correct.</p>';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+$('btnStart').onclick=start;
+$('btnRetry').onclick=start;
+$('btnHome').onclick=()=>{$('resultCard').classList.add('hidden');$('startCard').classList.remove('hidden');};
+</script>
+</body>
+</html>

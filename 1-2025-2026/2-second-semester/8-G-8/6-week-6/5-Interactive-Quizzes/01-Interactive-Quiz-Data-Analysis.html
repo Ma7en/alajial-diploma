@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interactive Quiz | Data Analysis</title>
+<style>
+*{box-sizing:border-box}
+:root{--navy:#123a6d;--teal:#0e9594;--coral:#ff7a59;--yellow:#ffc53d;--bg:#eef4fb;--card:#fff;--text:#1d2b3a;--muted:#5b6b7c;--ok:#1a9e54;--bad:#d64545}
+body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:linear-gradient(160deg,#dbeafe,#eef4fb 45%,#fff7e6);color:var(--text);min-height:100vh}
+.wrap{max-width:860px;margin:0 auto;padding:22px 16px 60px}
+.hero{background:linear-gradient(135deg,var(--navy),#1b5fa8);color:#fff;border-radius:22px;padding:28px 26px;box-shadow:0 14px 34px rgba(18,58,109,.28)}
+.hero .pill{display:inline-block;background:var(--yellow);color:#5a3d00;font-weight:700;border-radius:999px;padding:4px 14px;font-size:14px}
+.hero h1{margin:12px 0 6px;font-size:34px}
+.hero p{margin:0;opacity:.92;font-size:17px}
+.card{background:var(--card);border-radius:20px;padding:24px;margin-top:18px;box-shadow:0 8px 24px rgba(18,58,109,.10)}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+@media(max-width:560px){.modes{grid-template-columns:1fr}.hero h1{font-size:27px}}
+.mode{border:2px solid #d7e4f2;border-radius:16px;padding:18px;cursor:pointer;text-align:left;background:#f8fbff;font-family:inherit}
+.mode:hover{border-color:var(--teal)}
+.mode.sel{border-color:var(--teal);background:#e6f7f7;box-shadow:0 0 0 3px rgba(14,149,148,.18)}
+.mode b{font-size:20px;color:var(--navy)}
+.mode span{display:block;color:var(--muted);margin-top:6px;line-height:1.7}
+.opts{display:flex;flex-wrap:wrap;gap:16px;margin-top:18px;align-items:center}
+.opts label{cursor:pointer;font-size:16px}
+.opts input[type=number]{width:64px;padding:5px;border:1px solid #c4d4e6;border-radius:8px;font-family:inherit}
+.btn{background:var(--teal);color:#fff;border:0;border-radius:14px;padding:14px 30px;font-size:18px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:20px}
+.btn:hover{filter:brightness(1.07)}
+.btn.secondary{background:var(--navy)}
+.btn.ghost{background:#e8eff7;color:var(--navy)}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.topic{background:#e6f7f7;color:#0b6e6d;border-radius:999px;padding:4px 14px;font-weight:700;font-size:14px}
+.timer{font-weight:800;color:var(--coral);font-size:19px}
+.progress{height:12px;background:#e2ebf5;border-radius:999px;margin:16px 0 6px;overflow:hidden}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--yellow));border-radius:999px;transition:width .35s}
+.qtext{font-size:23px;font-weight:700;line-height:1.8;margin:14px 0 18px;white-space:pre-line}
+.qtext code,.opt code,.explain code{background:#eef2f8;border-radius:6px;padding:1px 7px;font-family:Consolas,monospace;display:inline-block}
+.opt{display:block;width:100%;text-align:left;background:#f8fbff;border:2px solid #d7e4f2;border-radius:14px;padding:15px 18px;margin:10px 0;font-size:18px;cursor:pointer;font-family:inherit;line-height:1.7}
+.opt:hover{border-color:var(--teal)}
+.opt.sel{border-color:var(--navy);background:#eaf2fd}
+.opt.correct{border-color:var(--ok);background:#e7f7ee}
+.opt.wrong{border-color:var(--bad);background:#fdecec}
+.opt:disabled{cursor:default;opacity:.95}
+.explain{border-radius:14px;padding:16px 18px;margin-top:16px;line-height:1.9;font-size:17px;display:none}
+.explain.ok{background:#e7f7ee;border:1px solid #b6e4c8}
+.explain.bad{background:#fdecec;border:1px solid #f3c2c2}
+.score{font-size:56px;font-weight:900;color:var(--navy);text-align:center;margin:8px 0}
+.score small{font-size:22px;color:var(--muted)}
+.msg{text-align:center;font-size:20px;font-weight:700}
+table{width:100%;border-collapse:collapse;margin-top:14px}
+th,td{padding:11px;border-bottom:1px solid #e2ebf5;text-align:left;font-size:16px}
+th{color:var(--navy)}
+.bar{height:10px;background:#e2ebf5;border-radius:999px;min-width:90px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--teal)}
+.review{border:1px solid #f3c2c2;background:#fff8f8;border-radius:14px;padding:16px 18px;margin:12px 0;line-height:1.9}
+.review b.q{color:var(--navy)}
+.hidden{display:none}
+.foot{text-align:center;color:var(--muted);margin-top:22px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <span class="pill">Computer / ICT | Grade 8</span>
+    <h1>Interactive Quiz: Data Analysis</h1>
+    <p id="heroSub"></p>
+  </div>
+
+  <div class="card" id="startCard">
+    <b style="font-size:20px;color:var(--navy)">Choose a mode:</b>
+    <div class="modes">
+      <button class="mode sel" id="modePractice"><b>🎯 Practice Mode</b><span>Instant feedback and an explanation after every answer, so you learn as you go.</span></button>
+      <button class="mode" id="modeTest"><b>🏆 Test Mode</b><span>No help while you answer. At the end you get your score, a topic breakdown, and a review of your mistakes.</span></button>
+    </div>
+    <div class="opts">
+      <label><input type="checkbox" id="optShuffle" checked> Shuffle questions</label>
+      <label><input type="checkbox" id="optTimer"> Timer: <input type="number" id="optMinutes" value="15" min="1" max="120"> minutes</label>
+    </div>
+    <button class="btn" id="btnStart">Start Now ▶</button>
+  </div>
+
+  <div class="card hidden" id="quizCard">
+    <div class="topbar">
+      <span class="topic" id="qTopic"></span>
+      <span id="qCount" style="color:var(--muted);font-weight:700"></span>
+      <span class="timer hidden" id="timerBox">⏱ <span id="timerText"></span></span>
+    </div>
+    <div class="progress"><i id="progBar" style="width:0%"></i></div>
+    <div class="qtext" id="qText"></div>
+    <div id="qOpts"></div>
+    <div class="explain" id="qExplain"></div>
+    <button class="btn hidden" id="btnNext">Next →</button>
+  </div>
+
+  <div class="card hidden" id="resultCard">
+    <div class="msg" id="resMsg"></div>
+    <div class="score"><span id="resScore"></span><small id="resTotal"></small></div>
+    <div class="msg" id="resPct" style="color:var(--teal)"></div>
+    <h3 style="color:var(--navy)">Performance by Topic</h3>
+    <table><thead><tr><th>Topic</th><th>Score</th><th style="width:34%"></th></tr></thead><tbody id="topicRows"></tbody></table>
+    <div id="wrongBox"></div>
+    <button class="btn" id="btnRetry">Try Again 🔄</button>
+    <button class="btn ghost" id="btnHome">Back to Start</button>
+  </div>
+  <div class="foot">Interactive quiz prepared by Muse — works offline</div>
+</div>
+<script>
+const QUESTIONS = [{"topic": "Data analysis & Python", "q": "What is the main purpose of data analysis?", "options": ["To find meaning in large sets of data", "To delete all data", "To make data larger without studying it", "To avoid using computers"], "answer": 0, "explain": "Analysis turns large data sets into useful knowledge."}, {"topic": "Data analysis & Python", "q": "A teacher studies attendance records to spot patterns. This is an example of what?", "options": ["Writing a game engine", "Working with data to find meaning", "Installing Unity", "Designing a maze"], "answer": 1, "explain": "Attendance is everyday data a teacher analyses."}, {"topic": "Data analysis & Python", "q": "An e-commerce app analyses a huge data set to predict what customers may buy. Why analyse instead of just storing data?", "options": ["Storage alone always predicts", "To slow the website", "To gain knowledge and make predictions from patterns", "To remove all products"], "answer": 2, "explain": "Analysis finds patterns used for prediction."}, {"topic": "Data analysis & Python", "q": "Which is an application of Python mentioned in the lesson?", "options": ["Only printing paper", "Only maze walls", "Only video editing hardware", "Web applications, games, desktop GUI and scientific applications"], "answer": 3, "explain": "Python is used across web, GUI, scientific, business and more."}, {"topic": "Variables", "q": "What is a variable in Python?", "options": ["A named container that stores data the program can access and update", "A fixed printed word", "A type of computer screen", "A reserved keyword only"], "answer": 0, "explain": "Variables store values under a name."}, {"topic": "Variables", "q": "The lesson compares a variable to a wallet. Why?", "options": ["It can only hold coins", "You can store something in it, access it and change the amount", "It cannot be opened", "It prints automatically"], "answer": 1, "explain": "Like a wallet, a variable holds a changeable value."}, {"topic": "Variables", "q": "What is the correct syntax to create a variable?", "options": ["Value == Variable Name always", "Variable Name + Value", "Variable Name = Value", "print = Variable"], "answer": 2, "explain": "Assignment uses name, equals sign, value."}, {"topic": "Variables", "q": "Which variable name is valid?", "options": ["123_name", "student age", "student@age", "student_age"], "answer": 3, "explain": "Names cannot start with a number, contain spaces or special symbols."}, {"topic": "Variables", "q": "Why can you not name a variable 'import' or 'return'?", "options": ["They are reserved keywords in Python", "They are too long", "They contain spaces", "They are numbers"], "answer": 0, "explain": "Reserved keywords cannot be variable names."}, {"topic": "Variables", "q": "Are NAME and name the same variable in Python?", "options": ["Yes, Python ignores case in names", "No, uppercase and lowercase names are different variables", "Only in VS Code", "Only for strings"], "answer": 1, "explain": "Python variable names are case-sensitive."}, {"topic": "Variables", "q": "What does the = symbol do in age = 10?", "options": ["Compares age with 10 for equality", "Prints age", "Assigns the value 10 to the variable age", "Adds 10 to age automatically"], "answer": 2, "explain": "= assigns a value to a variable."}, {"topic": "Variables", "q": "How do you display the value stored in a variable called score?", "options": ["display(score)", "print('score') shows the value", "score.print", "print(score)"], "answer": 3, "explain": "Use lowercase print with the variable name without quotes."}, {"topic": "Data types", "q": "What does a data type tell the program?", "options": ["The type of value and what operations can be performed on it", "The colour of the screen", "The file location only", "The student's name"], "answer": 0, "explain": "Data types classify values and allowed operations."}, {"topic": "Data types", "q": "age = 10 stores which type of value?", "options": ["A float", "An integer (whole number)", "A string", "A Boolean"], "answer": 1, "explain": "10 is a whole number, an integer."}, {"topic": "Data types", "q": "weight = 50.5 stores which type of value?", "options": ["An integer", "A Boolean", "A float (number with a decimal point)", "A string"], "answer": 2, "explain": "Decimal numbers are floats."}, {"topic": "Data types", "q": "Which line correctly stores a string?", "options": ["name = Python without quotes for text", "name = True is a string", "123_name = 'Python'", "name = 'Python'"], "answer": 3, "explain": "Strings are enclosed in single or double quotes."}, {"topic": "Data types", "q": "Which values can a Boolean store?", "options": ["Only True and False", "Any decimal number", "Any sentence", "Only 0 to 100"], "answer": 0, "explain": "Booleans store True or False."}, {"topic": "Data types", "q": "A person's address like '221B Baker Street' should be stored as what?", "options": ["An integer", "A string, because it is alphanumeric text", "A Boolean", "A float"], "answer": 1, "explain": "Addresses mix letters and numbers, so they are strings."}, {"topic": "VS Code & programs", "q": "What is a code editor?", "options": ["A game engine", "A web browser only", "An application with extra features to help write and run programs", "A type of variable"], "answer": 2, "explain": "Code editors help write programs; the lesson uses VS Code."}, {"topic": "VS Code & programs", "q": "Why save the addition program as Addition.py?", "options": ["It makes it a picture", "It publishes it online", "It turns it into a game", "The .py extension shows it is a Python program"], "answer": 3, "explain": ".py marks a Python file."}, {"topic": "VS Code & programs", "q": "num1 = 10, num2 = 20, total = num1 + num2. What does print(total) show?", "options": ["30", "1020", "num1 + num2", "10"], "answer": 0, "explain": "The + operator adds the stored values."}, {"topic": "VS Code & programs", "q": "To display your name and address stored in variables, which approach is correct?", "options": ["Store them as Booleans", "Store them as strings in variables and print the variables", "Use reserved keywords as names", "Print the variable names in quotes to show values"], "answer": 1, "explain": "Strings in variables can be printed by name."}, {"topic": "Temperature program", "q": "Sophie travels between countries using Celsius and Fahrenheit. What program does the lesson build for her?", "options": ["A maze game", "A weather satellite", "A Python program converting Celsius to Fahrenheit", "A spreadsheet of attendance"], "answer": 2, "explain": "The activity converts temperature data."}, {"topic": "Temperature program", "q": "Using F = C x 9/5 + 32, what is 0 degrees Celsius in Fahrenheit?", "options": ["0 degrees Fahrenheit", "100 degrees Fahrenheit", "9 degrees Fahrenheit", "32 degrees Fahrenheit"], "answer": 3, "explain": "0 x 9/5 + 32 = 32."}, {"topic": "Temperature program", "q": "Using F = C x 9/5 + 32, what is 100 degrees Celsius in Fahrenheit?", "options": ["212 degrees Fahrenheit", "132 degrees Fahrenheit", "180 degrees Fahrenheit", "100 degrees Fahrenheit"], "answer": 0, "explain": "100 x 9/5 + 32 = 212."}];
+let mode='practice', order=[], idx=0, answers=[], timerId=null, remain=0, locked=false;
+const $=id=>document.getElementById(id);
+$('heroSub').textContent = QUESTIONS.length + ' questions from this lesson: understanding, application, and real-life scenarios.';
+function setMode(m){mode=m;$('modePractice').classList.toggle('sel',m==='practice');$('modeTest').classList.toggle('sel',m==='test');}
+$('modePractice').onclick=()=>setMode('practice');
+$('modeTest').onclick=()=>setMode('test');
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function start(){
+  order=QUESTIONS.map((_,i)=>i);
+  if($('optShuffle').checked) shuffle(order);
+  idx=0;answers=new Array(QUESTIONS.length).fill(-1);
+  $('startCard').classList.add('hidden');$('resultCard').classList.add('hidden');$('quizCard').classList.remove('hidden');
+  clearInterval(timerId);
+  if($('optTimer').checked){remain=Math.max(1,parseInt($('optMinutes').value)||15)*60;$('timerBox').classList.remove('hidden');tick();
+    timerId=setInterval(()=>{remain--;tick();if(remain<=0){clearInterval(timerId);finish();}},1000);}
+  else $('timerBox').classList.add('hidden');
+  show();
+}
+function tick(){const m=Math.floor(remain/60),s=remain%60;$('timerText').textContent=m+':'+String(s).padStart(2,'0');}
+function show(){
+  locked=false;
+  const q=QUESTIONS[order[idx]];
+  $('qTopic').textContent=q.topic;
+  $('qCount').textContent='Question '+(idx+1)+' of '+QUESTIONS.length;
+  $('progBar').style.width=(idx/QUESTIONS.length*100)+'%';
+  $('qText').innerHTML=q.q;
+  const box=$('qOpts');box.innerHTML='';
+  q.options.forEach((op,i)=>{
+    const b=document.createElement('button');b.className='opt';b.innerHTML=op;
+    b.onclick=()=>choose(i,b);box.appendChild(b);
+  });
+  $('qExplain').style.display='none';$('btnNext').classList.add('hidden');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function choose(i,btn){
+  if(locked)return;
+  answers[order[idx]]=i;
+  const q=QUESTIONS[order[idx]];
+  const btns=[...$('qOpts').children];
+  if(mode==='practice'){
+    locked=true;
+    btns.forEach((b,j)=>{b.disabled=true;if(j===q.answer)b.classList.add('correct');});
+    if(i!==q.answer)btn.classList.add('wrong');
+    const ex=$('qExplain');
+    ex.className='explain '+(i===q.answer?'ok':'bad');
+    ex.innerHTML=(i===q.answer?'✅ <b>Correct!</b> ':'❌ <b>Not quite.</b> ')+q.explain;
+    ex.style.display='block';
+    $('btnNext').textContent=idx===QUESTIONS.length-1?'Show Result 🏁':'Next →';
+    $('btnNext').classList.remove('hidden');
+  }else{
+    btns.forEach(b=>b.classList.remove('sel'));btn.classList.add('sel');
+    $('btnNext').textContent=idx===QUESTIONS.length-1?'Finish and Show Result 🏁':'Next →';
+    $('btnNext').classList.remove('hidden');
+  }
+}
+$('btnNext').onclick=()=>{if(idx<QUESTIONS.length-1){idx++;show();}else finish();};
+function finish(){
+  clearInterval(timerId);
+  $('quizCard').classList.add('hidden');$('resultCard').classList.remove('hidden');
+  let correct=0;const topics={};
+  QUESTIONS.forEach((q,i)=>{
+    topics[q.topic]=topics[q.topic]||{c:0,t:0};topics[q.topic].t++;
+    if(answers[i]===q.answer){correct++;topics[q.topic].c++;}
+  });
+  const pct=Math.round(correct/QUESTIONS.length*100);
+  $('resScore').textContent=correct;$('resTotal').textContent=' / '+QUESTIONS.length;
+  $('resPct').textContent='Score: '+pct+'%';
+  $('resMsg').textContent=pct>=90?'🌟 Excellent! You mastered this lesson':pct>=75?'👏 Well done! Almost there':pct>=50?'💪 Good effort — review your mistakes and try again':'📚 Keep going — review the lesson and try again';
+  $('topicRows').innerHTML=Object.entries(topics).map(([t,v])=>{
+    const p=Math.round(v.c/v.t*100);
+    return '<tr><td>'+t+'</td><td>'+v.c+' / '+v.t+'</td><td><div class="bar"><i style="width:'+p+'%"></i></div></td></tr>';
+  }).join('');
+  const wrong=QUESTIONS.map((q,i)=>({q,i})).filter(({q,i})=>answers[i]!==q.answer);
+  $('wrongBox').innerHTML=wrong.length?'<h3 style="color:var(--navy)">Review Your Mistakes ('+wrong.length+')</h3>'+wrong.map(({q,i})=>
+    '<div class="review"><b class="q">'+q.q+'</b><br>Your answer: '+(answers[i]>=0?q.options[answers[i]]:'— no answer —')+'<br>Correct answer: <b>'+q.options[q.answer]+'</b><br>'+q.explain+'</div>').join('')
+    :'<p class="msg" style="margin-top:18px">🎉 No mistakes! Every answer was correct.</p>';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+$('btnStart').onclick=start;
+$('btnRetry').onclick=start;
+$('btnHome').onclick=()=>{$('resultCard').classList.add('hidden');$('startCard').classList.remove('hidden');};
+</script>
+</body>
+</html>

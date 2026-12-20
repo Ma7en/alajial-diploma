@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interactive Quiz | Data Transfer</title>
+<style>
+*{box-sizing:border-box}
+:root{--navy:#123a6d;--teal:#0e9594;--coral:#ff7a59;--yellow:#ffc53d;--bg:#eef4fb;--card:#fff;--text:#1d2b3a;--muted:#5b6b7c;--ok:#1a9e54;--bad:#d64545}
+body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:linear-gradient(160deg,#dbeafe,#eef4fb 45%,#fff7e6);color:var(--text);min-height:100vh}
+.wrap{max-width:860px;margin:0 auto;padding:22px 16px 60px}
+.hero{background:linear-gradient(135deg,var(--navy),#1b5fa8);color:#fff;border-radius:22px;padding:28px 26px;box-shadow:0 14px 34px rgba(18,58,109,.28)}
+.hero .pill{display:inline-block;background:var(--yellow);color:#5a3d00;font-weight:700;border-radius:999px;padding:4px 14px;font-size:14px}
+.hero h1{margin:12px 0 6px;font-size:34px}
+.hero p{margin:0;opacity:.92;font-size:17px}
+.card{background:var(--card);border-radius:20px;padding:24px;margin-top:18px;box-shadow:0 8px 24px rgba(18,58,109,.10)}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+@media(max-width:560px){.modes{grid-template-columns:1fr}.hero h1{font-size:27px}}
+.mode{border:2px solid #d7e4f2;border-radius:16px;padding:18px;cursor:pointer;text-align:left;background:#f8fbff;font-family:inherit}
+.mode:hover{border-color:var(--teal)}
+.mode.sel{border-color:var(--teal);background:#e6f7f7;box-shadow:0 0 0 3px rgba(14,149,148,.18)}
+.mode b{font-size:20px;color:var(--navy)}
+.mode span{display:block;color:var(--muted);margin-top:6px;line-height:1.7}
+.opts{display:flex;flex-wrap:wrap;gap:16px;margin-top:18px;align-items:center}
+.opts label{cursor:pointer;font-size:16px}
+.opts input[type=number]{width:64px;padding:5px;border:1px solid #c4d4e6;border-radius:8px;font-family:inherit}
+.btn{background:var(--teal);color:#fff;border:0;border-radius:14px;padding:14px 30px;font-size:18px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:20px}
+.btn:hover{filter:brightness(1.07)}
+.btn.secondary{background:var(--navy)}
+.btn.ghost{background:#e8eff7;color:var(--navy)}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.topic{background:#e6f7f7;color:#0b6e6d;border-radius:999px;padding:4px 14px;font-weight:700;font-size:14px}
+.timer{font-weight:800;color:var(--coral);font-size:19px}
+.progress{height:12px;background:#e2ebf5;border-radius:999px;margin:16px 0 6px;overflow:hidden}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--yellow));border-radius:999px;transition:width .35s}
+.qtext{font-size:23px;font-weight:700;line-height:1.8;margin:14px 0 18px;white-space:pre-line}
+.qtext code,.opt code,.explain code{background:#eef2f8;border-radius:6px;padding:1px 7px;font-family:Consolas,monospace;display:inline-block}
+.opt{display:block;width:100%;text-align:left;background:#f8fbff;border:2px solid #d7e4f2;border-radius:14px;padding:15px 18px;margin:10px 0;font-size:18px;cursor:pointer;font-family:inherit;line-height:1.7}
+.opt:hover{border-color:var(--teal)}
+.opt.sel{border-color:var(--navy);background:#eaf2fd}
+.opt.correct{border-color:var(--ok);background:#e7f7ee}
+.opt.wrong{border-color:var(--bad);background:#fdecec}
+.opt:disabled{cursor:default;opacity:.95}
+.explain{border-radius:14px;padding:16px 18px;margin-top:16px;line-height:1.9;font-size:17px;display:none}
+.explain.ok{background:#e7f7ee;border:1px solid #b6e4c8}
+.explain.bad{background:#fdecec;border:1px solid #f3c2c2}
+.score{font-size:56px;font-weight:900;color:var(--navy);text-align:center;margin:8px 0}
+.score small{font-size:22px;color:var(--muted)}
+.msg{text-align:center;font-size:20px;font-weight:700}
+table{width:100%;border-collapse:collapse;margin-top:14px}
+th,td{padding:11px;border-bottom:1px solid #e2ebf5;text-align:left;font-size:16px}
+th{color:var(--navy)}
+.bar{height:10px;background:#e2ebf5;border-radius:999px;min-width:90px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--teal)}
+.review{border:1px solid #f3c2c2;background:#fff8f8;border-radius:14px;padding:16px 18px;margin:12px 0;line-height:1.9}
+.review b.q{color:var(--navy)}
+.hidden{display:none}
+.foot{text-align:center;color:var(--muted);margin-top:22px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <span class="pill">Computer / ICT | Grade 7</span>
+    <h1>Interactive Quiz: Data Transfer</h1>
+    <p id="heroSub"></p>
+  </div>
+
+  <div class="card" id="startCard">
+    <b style="font-size:20px;color:var(--navy)">Choose a mode:</b>
+    <div class="modes">
+      <button class="mode sel" id="modePractice"><b>🎯 Practice Mode</b><span>Instant feedback and an explanation after every answer, so you learn as you go.</span></button>
+      <button class="mode" id="modeTest"><b>🏆 Test Mode</b><span>No help while you answer. At the end you get your score, a topic breakdown, and a review of your mistakes.</span></button>
+    </div>
+    <div class="opts">
+      <label><input type="checkbox" id="optShuffle" checked> Shuffle questions</label>
+      <label><input type="checkbox" id="optTimer"> Timer: <input type="number" id="optMinutes" value="15" min="1" max="120"> minutes</label>
+    </div>
+    <button class="btn" id="btnStart">Start Now ▶</button>
+  </div>
+
+  <div class="card hidden" id="quizCard">
+    <div class="topbar">
+      <span class="topic" id="qTopic"></span>
+      <span id="qCount" style="color:var(--muted);font-weight:700"></span>
+      <span class="timer hidden" id="timerBox">⏱ <span id="timerText"></span></span>
+    </div>
+    <div class="progress"><i id="progBar" style="width:0%"></i></div>
+    <div class="qtext" id="qText"></div>
+    <div id="qOpts"></div>
+    <div class="explain" id="qExplain"></div>
+    <button class="btn hidden" id="btnNext">Next →</button>
+  </div>
+
+  <div class="card hidden" id="resultCard">
+    <div class="msg" id="resMsg"></div>
+    <div class="score"><span id="resScore"></span><small id="resTotal"></small></div>
+    <div class="msg" id="resPct" style="color:var(--teal)"></div>
+    <h3 style="color:var(--navy)">Performance by Topic</h3>
+    <table><thead><tr><th>Topic</th><th>Score</th><th style="width:34%"></th></tr></thead><tbody id="topicRows"></tbody></table>
+    <div id="wrongBox"></div>
+    <button class="btn" id="btnRetry">Try Again 🔄</button>
+    <button class="btn ghost" id="btnHome">Back to Start</button>
+  </div>
+  <div class="foot">Interactive quiz prepared by Muse — works offline</div>
+</div>
+<script>
+const QUESTIONS = [{"topic": "Networks", "q": "Data transfer is the process by which data…", "options": ["travels from one place/device to another, e.g. via the internet", "is deleted", "turns into paper", "stays inside one pixel"], "answer": 0, "explain": "Sending a photo to a distant cousin uses data transfer."}, {"topic": "Networks", "q": "At home, personal computers usually connect first to a…", "options": ["domain name server directly", "fibre in the ocean", "router", "printer"], "answer": 2, "explain": "PCs connect to a router, which connects to the ISP."}, {"topic": "Networks", "q": "The router connects the home network to the…", "options": ["monitor", "ISP (Internet Service Provider)", "keyboard", "ASCII table"], "answer": 1, "explain": "Router → ISP is the next link."}, {"topic": "Networks", "q": "When you open a website, your computer links with a server that…", "options": ["deletes your files", "prints the page automatically", "changes your keyboard", "provides the requested information back to your computer"], "answer": 3, "explain": "Data travels back from the server to your computer."}, {"topic": "Binary & ASCII", "q": "Computers store text, images and video using…", "options": ["only decimal digits 0–9", "only letters", "only colours", "binary code of 0s and 1s"], "answer": 3, "explain": "Data is stored in binary language."}, {"topic": "Binary & ASCII", "q": "Words and images on screen are made of pixels that are…", "options": ["painted by hand each time", "translated from binary code, emitting light on/off", "stored as paper dots", "sent as sound only"], "answer": 1, "explain": "Pixels emit light on/off depending on binary code."}, {"topic": "Binary & ASCII", "q": "ASCII stands for…", "options": ["Automatic System for Computer Internet Images", "Advanced Signal Code for Internal Input", "American Standard Code for Information Interchange", "American Software for Coding Internet"], "answer": 2, "explain": "That is the full form in the lesson."}, {"topic": "Binary & ASCII", "q": "In ASCII, each character is assigned…", "options": ["a code (0–127 in the lesson table)", "a colour only", "a picture", "a sound"], "answer": 0, "explain": "Letters/numbers have ASCII decimal codes."}, {"topic": "Binary & ASCII", "q": "What is the ASCII code for capital A?", "options": ["97", "65", "48", "90"], "answer": 1, "explain": "A = 65; a = 97."}, {"topic": "Binary & ASCII", "q": "What is the ASCII code for lowercase a?", "options": ["65", "98", "122", "97"], "answer": 3, "explain": "a = 97."}, {"topic": "Binary & ASCII", "q": "The digit character '0' has ASCII code…", "options": ["48", "0", "65", "57"], "answer": 0, "explain": "Digits 0–9 are ASCII 48–57."}, {"topic": "Conversions & Units", "q": "Decimal 10 in binary is…", "options": ["1001", "1110", "1010", "0101"], "answer": 2, "explain": "10 = 8+2 → 1010."}, {"topic": "Conversions & Units", "q": "Decimal 16 in binary is…", "options": ["1111", "1000", "10000", "10100"], "answer": 2, "explain": "16 is 2^4 → 10000."}, {"topic": "Conversions & Units", "q": "Binary 10110011 equals decimal…", "options": ["179", "155", "201", "128"], "answer": 0, "explain": "128+32+16+2+1 = 179, the lesson example."}, {"topic": "Conversions & Units", "q": "Binary 11111111 equals decimal…", "options": ["128", "256", "111", "255"], "answer": 3, "explain": "Sum of 128+64+32+16+8+4+2+1 = 255."}, {"topic": "Conversions & Units", "q": "To convert decimal to binary by division, remainders are written…", "options": ["in the order found", "in reverse order", "only the first remainder", "as letters"], "answer": 1, "explain": "Divide by 2 repeatedly and read remainders backwards."}, {"topic": "Binary & ASCII", "q": "Base 2, base 8 and base 16 systems are called…", "options": ["binary, octal and hexadecimal", "decimal, binary and ASCII", "octal, decimal and binary", "hexadecimal, ASCII and octal"], "answer": 0, "explain": "Binary=2, octal=8, hexadecimal=16."}, {"topic": "Binary & ASCII", "q": "Hexadecimal uses digits…", "options": ["only 0 and 1", "only 0–7", "only A–Z", "0–9 and A–F"], "answer": 3, "explain": "Hex digits are 0–9 plus A–F."}, {"topic": "Conversions & Units", "q": "1 byte equals…", "options": ["1024 bits", "10 bits", "8 bits", "2 bits"], "answer": 2, "explain": "1 B = 8 bits."}, {"topic": "Conversions & Units", "q": "1 KB, 1 MB, 1 GB each step up by…", "options": ["100 of the previous unit", "1024 of the previous unit", "8 of the previous unit", "1000 exactly in this lesson scale"], "answer": 1, "explain": "Lesson scale: 1024 B=1KB, 1024KB=1MB, etc."}, {"topic": "Internet Cables", "q": "An Ethernet cable (RJ-45) connects a computer to…", "options": ["a telephone line only", "a router via the Ethernet port", "a television aerial", "a power socket"], "answer": 1, "explain": "Ethernet links computer and router for internet."}, {"topic": "Internet Cables", "q": "DSL (RJ-11) transmits data over…", "options": ["glass fibres as light", "satellite only", "a telephone network/cable", "Bluetooth"], "answer": 2, "explain": "DSL = Digital Subscriber Line over telephone cable."}, {"topic": "Internet Cables", "q": "DSL speed/quality depends on…", "options": ["screen brightness", "keyboard type", "number of pixels", "distance from the ISP"], "answer": 3, "explain": "The lesson notes DSL depends on distance from ISP."}, {"topic": "Internet Cables", "q": "Fibre-optic cables carry data as…", "options": ["light pulses (LED/laser) through thin glass fibres", "electricity through copper only", "sound through air", "ink through tubes"], "answer": 0, "explain": "Light pulses carry binary data very fast."}, {"topic": "Networks", "q": "A photo sent miles away arrives quickly because it is encoded in binary and…", "options": ["carried by hand", "printed and posted", "transferred through network cables/routers/servers to the receiver", "stored only as pixels on the sender's screen"], "answer": 2, "explain": "Encoding plus network transfer moves the data."}];
+let mode='practice', order=[], idx=0, answers=[], timerId=null, remain=0, locked=false;
+const $=id=>document.getElementById(id);
+$('heroSub').textContent = QUESTIONS.length + ' questions from this lesson: understanding, application, and real-life scenarios.';
+function setMode(m){mode=m;$('modePractice').classList.toggle('sel',m==='practice');$('modeTest').classList.toggle('sel',m==='test');}
+$('modePractice').onclick=()=>setMode('practice');
+$('modeTest').onclick=()=>setMode('test');
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function start(){
+  order=QUESTIONS.map((_,i)=>i);
+  if($('optShuffle').checked) shuffle(order);
+  idx=0;answers=new Array(QUESTIONS.length).fill(-1);
+  $('startCard').classList.add('hidden');$('resultCard').classList.add('hidden');$('quizCard').classList.remove('hidden');
+  clearInterval(timerId);
+  if($('optTimer').checked){remain=Math.max(1,parseInt($('optMinutes').value)||15)*60;$('timerBox').classList.remove('hidden');tick();
+    timerId=setInterval(()=>{remain--;tick();if(remain<=0){clearInterval(timerId);finish();}},1000);}
+  else $('timerBox').classList.add('hidden');
+  show();
+}
+function tick(){const m=Math.floor(remain/60),s=remain%60;$('timerText').textContent=m+':'+String(s).padStart(2,'0');}
+function show(){
+  locked=false;
+  const q=QUESTIONS[order[idx]];
+  $('qTopic').textContent=q.topic;
+  $('qCount').textContent='Question '+(idx+1)+' of '+QUESTIONS.length;
+  $('progBar').style.width=(idx/QUESTIONS.length*100)+'%';
+  $('qText').innerHTML=q.q;
+  const box=$('qOpts');box.innerHTML='';
+  q.options.forEach((op,i)=>{
+    const b=document.createElement('button');b.className='opt';b.innerHTML=op;
+    b.onclick=()=>choose(i,b);box.appendChild(b);
+  });
+  $('qExplain').style.display='none';$('btnNext').classList.add('hidden');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function choose(i,btn){
+  if(locked)return;
+  answers[order[idx]]=i;
+  const q=QUESTIONS[order[idx]];
+  const btns=[...$('qOpts').children];
+  if(mode==='practice'){
+    locked=true;
+    btns.forEach((b,j)=>{b.disabled=true;if(j===q.answer)b.classList.add('correct');});
+    if(i!==q.answer)btn.classList.add('wrong');
+    const ex=$('qExplain');
+    ex.className='explain '+(i===q.answer?'ok':'bad');
+    ex.innerHTML=(i===q.answer?'✅ <b>Correct!</b> ':'❌ <b>Not quite.</b> ')+q.explain;
+    ex.style.display='block';
+    $('btnNext').textContent=idx===QUESTIONS.length-1?'Show Result 🏁':'Next →';
+    $('btnNext').classList.remove('hidden');
+  }else{
+    btns.forEach(b=>b.classList.remove('sel'));btn.classList.add('sel');
+    $('btnNext').textContent=idx===QUESTIONS.length-1?'Finish and Show Result 🏁':'Next →';
+    $('btnNext').classList.remove('hidden');
+  }
+}
+$('btnNext').onclick=()=>{if(idx<QUESTIONS.length-1){idx++;show();}else finish();};
+function finish(){
+  clearInterval(timerId);
+  $('quizCard').classList.add('hidden');$('resultCard').classList.remove('hidden');
+  let correct=0;const topics={};
+  QUESTIONS.forEach((q,i)=>{
+    topics[q.topic]=topics[q.topic]||{c:0,t:0};topics[q.topic].t++;
+    if(answers[i]===q.answer){correct++;topics[q.topic].c++;}
+  });
+  const pct=Math.round(correct/QUESTIONS.length*100);
+  $('resScore').textContent=correct;$('resTotal').textContent=' / '+QUESTIONS.length;
+  $('resPct').textContent='Score: '+pct+'%';
+  $('resMsg').textContent=pct>=90?'🌟 Excellent! You mastered this lesson':pct>=75?'👏 Well done! Almost there':pct>=50?'💪 Good effort — review your mistakes and try again':'📚 Keep going — review the lesson and try again';
+  $('topicRows').innerHTML=Object.entries(topics).map(([t,v])=>{
+    const p=Math.round(v.c/v.t*100);
+    return '<tr><td>'+t+'</td><td>'+v.c+' / '+v.t+'</td><td><div class="bar"><i style="width:'+p+'%"></i></div></td></tr>';
+  }).join('');
+  const wrong=QUESTIONS.map((q,i)=>({q,i})).filter(({q,i})=>answers[i]!==q.answer);
+  $('wrongBox').innerHTML=wrong.length?'<h3 style="color:var(--navy)">Review Your Mistakes ('+wrong.length+')</h3>'+wrong.map(({q,i})=>
+    '<div class="review"><b class="q">'+q.q+'</b><br>Your answer: '+(answers[i]>=0?q.options[answers[i]]:'— no answer —')+'<br>Correct answer: <b>'+q.options[q.answer]+'</b><br>'+q.explain+'</div>').join('')
+    :'<p class="msg" style="margin-top:18px">🎉 No mistakes! Every answer was correct.</p>';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+$('btnStart').onclick=start;
+$('btnRetry').onclick=start;
+$('btnHome').onclick=()=>{$('resultCard').classList.add('hidden');$('startCard').classList.remove('hidden');};
+</script>
+</body>
+</html>

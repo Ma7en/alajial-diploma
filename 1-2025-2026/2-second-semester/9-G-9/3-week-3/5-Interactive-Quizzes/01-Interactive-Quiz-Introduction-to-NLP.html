@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interactive Quiz | Introduction to NLP</title>
+<style>
+*{box-sizing:border-box}
+:root{--navy:#123a6d;--teal:#0e9594;--coral:#ff7a59;--yellow:#ffc53d;--bg:#eef4fb;--card:#fff;--text:#1d2b3a;--muted:#5b6b7c;--ok:#1a9e54;--bad:#d64545}
+body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:linear-gradient(160deg,#dbeafe,#eef4fb 45%,#fff7e6);color:var(--text);min-height:100vh}
+.wrap{max-width:860px;margin:0 auto;padding:22px 16px 60px}
+.hero{background:linear-gradient(135deg,var(--navy),#1b5fa8);color:#fff;border-radius:22px;padding:28px 26px;box-shadow:0 14px 34px rgba(18,58,109,.28)}
+.hero .pill{display:inline-block;background:var(--yellow);color:#5a3d00;font-weight:700;border-radius:999px;padding:4px 14px;font-size:14px}
+.hero h1{margin:12px 0 6px;font-size:34px}
+.hero p{margin:0;opacity:.92;font-size:17px}
+.card{background:var(--card);border-radius:20px;padding:24px;margin-top:18px;box-shadow:0 8px 24px rgba(18,58,109,.10)}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+@media(max-width:560px){.modes{grid-template-columns:1fr}.hero h1{font-size:27px}}
+.mode{border:2px solid #d7e4f2;border-radius:16px;padding:18px;cursor:pointer;text-align:left;background:#f8fbff;font-family:inherit}
+.mode:hover{border-color:var(--teal)}
+.mode.sel{border-color:var(--teal);background:#e6f7f7;box-shadow:0 0 0 3px rgba(14,149,148,.18)}
+.mode b{font-size:20px;color:var(--navy)}
+.mode span{display:block;color:var(--muted);margin-top:6px;line-height:1.7}
+.opts{display:flex;flex-wrap:wrap;gap:16px;margin-top:18px;align-items:center}
+.opts label{cursor:pointer;font-size:16px}
+.opts input[type=number]{width:64px;padding:5px;border:1px solid #c4d4e6;border-radius:8px;font-family:inherit}
+.btn{background:var(--teal);color:#fff;border:0;border-radius:14px;padding:14px 30px;font-size:18px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:20px}
+.btn:hover{filter:brightness(1.07)}
+.btn.secondary{background:var(--navy)}
+.btn.ghost{background:#e8eff7;color:var(--navy)}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.topic{background:#e6f7f7;color:#0b6e6d;border-radius:999px;padding:4px 14px;font-weight:700;font-size:14px}
+.timer{font-weight:800;color:var(--coral);font-size:19px}
+.progress{height:12px;background:#e2ebf5;border-radius:999px;margin:16px 0 6px;overflow:hidden}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--yellow));border-radius:999px;transition:width .35s}
+.qtext{font-size:23px;font-weight:700;line-height:1.8;margin:14px 0 18px;white-space:pre-line}
+.qtext code,.opt code,.explain code{background:#eef2f8;border-radius:6px;padding:1px 7px;font-family:Consolas,monospace;display:inline-block}
+.opt{display:block;width:100%;text-align:left;background:#f8fbff;border:2px solid #d7e4f2;border-radius:14px;padding:15px 18px;margin:10px 0;font-size:18px;cursor:pointer;font-family:inherit;line-height:1.7}
+.opt:hover{border-color:var(--teal)}
+.opt.sel{border-color:var(--navy);background:#eaf2fd}
+.opt.correct{border-color:var(--ok);background:#e7f7ee}
+.opt.wrong{border-color:var(--bad);background:#fdecec}
+.opt:disabled{cursor:default;opacity:.95}
+.explain{border-radius:14px;padding:16px 18px;margin-top:16px;line-height:1.9;font-size:17px;display:none}
+.explain.ok{background:#e7f7ee;border:1px solid #b6e4c8}
+.explain.bad{background:#fdecec;border:1px solid #f3c2c2}
+.score{font-size:56px;font-weight:900;color:var(--navy);text-align:center;margin:8px 0}
+.score small{font-size:22px;color:var(--muted)}
+.msg{text-align:center;font-size:20px;font-weight:700}
+table{width:100%;border-collapse:collapse;margin-top:14px}
+th,td{padding:11px;border-bottom:1px solid #e2ebf5;text-align:left;font-size:16px}
+th{color:var(--navy)}
+.bar{height:10px;background:#e2ebf5;border-radius:999px;min-width:90px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--teal)}
+.review{border:1px solid #f3c2c2;background:#fff8f8;border-radius:14px;padding:16px 18px;margin:12px 0;line-height:1.9}
+.review b.q{color:var(--navy)}
+.hidden{display:none}
+.foot{text-align:center;color:var(--muted);margin-top:22px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <span class="pill">Computer / ICT | Grade 9</span>
+    <h1>Interactive Quiz: Introduction to NLP</h1>
+    <p id="heroSub"></p>
+  </div>
+
+  <div class="card" id="startCard">
+    <b style="font-size:20px;color:var(--navy)">Choose a mode:</b>
+    <div class="modes">
+      <button class="mode sel" id="modePractice"><b>🎯 Practice Mode</b><span>Instant feedback and an explanation after every answer, so you learn as you go.</span></button>
+      <button class="mode" id="modeTest"><b>🏆 Test Mode</b><span>No help while you answer. At the end you get your score, a topic breakdown, and a review of your mistakes.</span></button>
+    </div>
+    <div class="opts">
+      <label><input type="checkbox" id="optShuffle" checked> Shuffle questions</label>
+      <label><input type="checkbox" id="optTimer"> Timer: <input type="number" id="optMinutes" value="15" min="1" max="120"> minutes</label>
+    </div>
+    <button class="btn" id="btnStart">Start Now ▶</button>
+  </div>
+
+  <div class="card hidden" id="quizCard">
+    <div class="topbar">
+      <span class="topic" id="qTopic"></span>
+      <span id="qCount" style="color:var(--muted);font-weight:700"></span>
+      <span class="timer hidden" id="timerBox">⏱ <span id="timerText"></span></span>
+    </div>
+    <div class="progress"><i id="progBar" style="width:0%"></i></div>
+    <div class="qtext" id="qText"></div>
+    <div id="qOpts"></div>
+    <div class="explain" id="qExplain"></div>
+    <button class="btn hidden" id="btnNext">Next →</button>
+  </div>
+
+  <div class="card hidden" id="resultCard">
+    <div class="msg" id="resMsg"></div>
+    <div class="score"><span id="resScore"></span><small id="resTotal"></small></div>
+    <div class="msg" id="resPct" style="color:var(--teal)"></div>
+    <h3 style="color:var(--navy)">Performance by Topic</h3>
+    <table><thead><tr><th>Topic</th><th>Score</th><th style="width:34%"></th></tr></thead><tbody id="topicRows"></tbody></table>
+    <div id="wrongBox"></div>
+    <button class="btn" id="btnRetry">Try Again 🔄</button>
+    <button class="btn ghost" id="btnHome">Back to Start</button>
+  </div>
+  <div class="foot">Interactive quiz prepared by Muse — works offline</div>
+</div>
+<script>
+const QUESTIONS = [{"topic": "NLP basics", "q": "What does NLP stand for?", "options": ["Natural Language Processing", "Natural Learning Program", "Network Language Protocol", "Neural Logic Programming"], "answer": 0, "explain": "NLP = Natural Language Processing."}, {"topic": "NLP basics", "q": "What is Natural Language Processing?", "options": ["A programming language for games", "A field of AI focused on interaction between computers and human language", "A type of computer hardware", "A database format"], "answer": 1, "explain": "NLP teaches computers human language."}, {"topic": "NLP basics", "q": "What can NLP enable computers to do?", "options": ["Only store files", "Only display images", "Read text, hear speech, understand it and reply appropriately in the same language", "Only run games"], "answer": 2, "explain": "NLP understands and generates language."}, {"topic": "NLP basics", "q": "Why was NLP needed if computers already had machine language?", "options": ["Binary is a human language", "Machines cannot use binary", "NLP replaces electricity", "Humans find binary 0s and 1s very difficult; NLP makes human-machine communication easy"], "answer": 3, "explain": "NLP bridges human and machine language."}, {"topic": "NLP basics", "q": "What language do computers fundamentally understand?", "options": ["Machine language, binary 0s and 1s", "English sentences directly with no processing", "Only emojis", "Only printed books"], "answer": 0, "explain": "Machines use binary at the base level."}, {"topic": "Applications", "q": "On holiday you speak into a translation app and locals understand you. Which NLP use is this?", "options": ["Sentiment analysis only", "Machine translation for communication in another language", "Fraud detection", "Image recognition"], "answer": 1, "explain": "Translation apps are a key NLP use."}, {"topic": "Applications", "q": "A voice assistant like Google Assistant or Siri finding videos you ask for shows NLP doing what?", "options": ["Deleting videos", "Printing transcripts only", "Understanding spoken requests and responding helpfully", "Sorting Python lists"], "answer": 2, "explain": "Assistants understand and act on language."}, {"topic": "How it works", "q": "When you speak to a device, what is the first step described in the lesson?", "options": ["The device guesses your feelings first", "Videos are deleted", "Text is translated to binary by you", "Speech Recognition converts what you say into printed words/text"], "answer": 3, "explain": "Speech recognition turns voice to text."}, {"topic": "How it works", "q": "After speech becomes text, what do NLP algorithms on servers do?", "options": ["Analyse words/phrases to understand meaning and what you want", "Store the audio as an image", "Change the screen colour", "Install packages"], "answer": 0, "explain": "NLP algorithms interpret intent and meaning."}, {"topic": "How it works", "q": "How can NLP detect that a user is happy or sad?", "options": ["By measuring screen brightness", "By studying words and phrases, it can infer feelings/sentiment behind the message", "By counting files", "By checking battery level"], "answer": 1, "explain": "Sentiment analysis reads emotional cues in text."}, {"topic": "AI ML NLP", "q": "What is the relationship between AI, ML and NLP in the lesson diagram?", "options": ["NLP contains all of AI", "ML is unrelated to AI", "NLP is a subset of AI and ML focused on understanding human language", "AI is a subset of NLP"], "answer": 2, "explain": "NLP sits within AI/ML for language."}, {"topic": "AI ML NLP", "q": "In YouTube voice search, what role do ML algorithms play?", "options": ["They convert voice to text as speech recognition alone", "They design the web page", "They store form data in JSON", "They learn patterns/rules of language from large text data to build NLP models"], "answer": 3, "explain": "ML learns language patterns from data."}, {"topic": "AI ML NLP", "q": "In YouTube voice search, what does the AI system do with NLP models?", "options": ["Uses them to understand meaning/feeling/want and find relevant videos", "Deletes irrelevant users", "Prints all video titles", "Changes your language"], "answer": 0, "explain": "AI applies NLP understanding to retrieve results."}, {"topic": "AI ML NLP", "q": "Which technology focuses on teaching computers to think and learn as humans do overall?", "options": ["NLP only", "AI (Artificial Intelligence)", "Speech Recognition only", "HTML forms"], "answer": 1, "explain": "AI is the broad human-like intelligence field."}, {"topic": "Applications", "q": "Which set contains NLP applications named in the lesson?", "options": ["Prefabs, keyframes and colliders", "Lists, loops and files", "Chatbots, virtual assistants, machine translation, sentiment analysis and text classification", "GET, POST and DELETE"], "answer": 2, "explain": "Those are listed NLP uses."}, {"topic": "Applications", "q": "A company sorts customer reviews into positive and negative. Which NLP application is this?", "options": ["Machine translation", "Speech recognition", "Named entity recognition only", "Sentiment analysis"], "answer": 3, "explain": "Classifying feelings in reviews is sentiment analysis."}, {"topic": "Applications", "q": "A chatbot answering customer questions in natural language mainly relies on what?", "options": ["NLP to understand queries and generate meaningful responses", "Unity physics", "CSS gradients", "Linear regression only"], "answer": 0, "explain": "Chatbots use NLP for conversation."}, {"topic": "Applications", "q": "Finding person, place and organisation names in a news article is which NLP task?", "options": ["Sentiment analysis", "Named entity recognition", "Translation", "Speech synthesis only"], "answer": 1, "explain": "NER identifies named entities in text."}, {"topic": "Applications", "q": "How does NLP help in healthcare, finance and customer service according to the lesson?", "options": ["It replaces all doctors and bankers", "It only translates menus", "It helps understand/generate language for records, analysis and customer interaction", "It builds game levels"], "answer": 2, "explain": "NLP impacts those industries via language tasks."}, {"topic": "NLP basics", "q": "Why can the same word be hard for computers to understand?", "options": ["Words have no meanings", "Computers cannot store words", "Context never matters", "Words can have different meanings depending on situation/context"], "answer": 3, "explain": "Context changes word meaning."}, {"topic": "NLP basics", "q": "NLP is described as teaching computers to do what like humans?", "options": ["Read, listen, speak and write", "Run, jump and swim", "Eat and sleep", "Build houses"], "answer": 0, "explain": "NLP covers language skills."}, {"topic": "How it works", "q": "You ask a voice assistant to play 'Exploring the Solar System'. What must it understand first?", "options": ["Your battery level", "Your spoken request's words and intent to find and play that video", "The video file size only", "Your typing speed"], "answer": 1, "explain": "It must interpret the request intent."}, {"topic": "Applications", "q": "Search engines understanding a typed question instead of only exact keywords benefit from what?", "options": ["Prefabs", "Rigidbody physics", "NLP helping search more effectively by understanding meaning", "File append mode"], "answer": 2, "explain": "NLP improves meaning-based search."}, {"topic": "AI ML NLP", "q": "A model learns from many example sentences how words relate, then understands new sentences. Which concept is at work?", "options": ["Only binary arithmetic with no learning", "HTML form submission", "Sound synthesis", "Machine Learning building language models from data"], "answer": 3, "explain": "ML learns language patterns from examples."}, {"topic": "NLP basics", "q": "A student says NLP is only for translating languages. What is the fuller picture?", "options": ["Translation is one use; NLP also powers assistants, chatbots, sentiment, classification, search and more", "NLP is only for games", "NLP cannot understand speech", "NLP is a hardware device"], "answer": 0, "explain": "NLP has many language applications."}];
+let mode='practice', order=[], idx=0, answers=[], timerId=null, remain=0, locked=false;
+const $=id=>document.getElementById(id);
+$('heroSub').textContent = QUESTIONS.length + ' questions from this lesson: understanding, application, and real-life scenarios.';
+function setMode(m){mode=m;$('modePractice').classList.toggle('sel',m==='practice');$('modeTest').classList.toggle('sel',m==='test');}
+$('modePractice').onclick=()=>setMode('practice');
+$('modeTest').onclick=()=>setMode('test');
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function start(){
+  order=QUESTIONS.map((_,i)=>i);
+  if($('optShuffle').checked) shuffle(order);
+  idx=0;answers=new Array(QUESTIONS.length).fill(-1);
+  $('startCard').classList.add('hidden');$('resultCard').classList.add('hidden');$('quizCard').classList.remove('hidden');
+  clearInterval(timerId);
+  if($('optTimer').checked){remain=Math.max(1,parseInt($('optMinutes').value)||15)*60;$('timerBox').classList.remove('hidden');tick();
+    timerId=setInterval(()=>{remain--;tick();if(remain<=0){clearInterval(timerId);finish();}},1000);}
+  else $('timerBox').classList.add('hidden');
+  show();
+}
+function tick(){const m=Math.floor(remain/60),s=remain%60;$('timerText').textContent=m+':'+String(s).padStart(2,'0');}
+function show(){
+  locked=false;
+  const q=QUESTIONS[order[idx]];
+  $('qTopic').textContent=q.topic;
+  $('qCount').textContent='Question '+(idx+1)+' of '+QUESTIONS.length;
+  $('progBar').style.width=(idx/QUESTIONS.length*100)+'%';
+  $('qText').innerHTML=q.q;
+  const box=$('qOpts');box.innerHTML='';
+  q.options.forEach((op,i)=>{
+    const b=document.createElement('button');b.className='opt';b.innerHTML=op;
+    b.onclick=()=>choose(i,b);box.appendChild(b);
+  });
+  $('qExplain').style.display='none';$('btnNext').classList.add('hidden');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function choose(i,btn){
+  if(locked)return;
+  answers[order[idx]]=i;
+  const q=QUESTIONS[order[idx]];
+  const btns=[...$('qOpts').children];
+  if(mode==='practice'){
+    locked=true;
+    btns.forEach((b,j)=>{b.disabled=true;if(j===q.answer)b.classList.add('correct');});
+    if(i!==q.answer)btn.classList.add('wrong');
+    const ex=$('qExplain');
+    ex.className='explain '+(i===q.answer?'ok':'bad');
+    ex.innerHTML=(i===q.answer?'✅ <b>Correct!</b> ':'❌ <b>Not quite.</b> ')+q.explain;
+    ex.style.display='block';
+    $('btnNext').textContent=idx===QUESTIONS.length-1?'Show Result 🏁':'Next →';
+    $('btnNext').classList.remove('hidden');
+  }else{
+    btns.forEach(b=>b.classList.remove('sel'));btn.classList.add('sel');
+    $('btnNext').textContent=idx===QUESTIONS.length-1?'Finish and Show Result 🏁':'Next →';
+    $('btnNext').classList.remove('hidden');
+  }
+}
+$('btnNext').onclick=()=>{if(idx<QUESTIONS.length-1){idx++;show();}else finish();};
+function finish(){
+  clearInterval(timerId);
+  $('quizCard').classList.add('hidden');$('resultCard').classList.remove('hidden');
+  let correct=0;const topics={};
+  QUESTIONS.forEach((q,i)=>{
+    topics[q.topic]=topics[q.topic]||{c:0,t:0};topics[q.topic].t++;
+    if(answers[i]===q.answer){correct++;topics[q.topic].c++;}
+  });
+  const pct=Math.round(correct/QUESTIONS.length*100);
+  $('resScore').textContent=correct;$('resTotal').textContent=' / '+QUESTIONS.length;
+  $('resPct').textContent='Score: '+pct+'%';
+  $('resMsg').textContent=pct>=90?'🌟 Excellent! You mastered this lesson':pct>=75?'👏 Well done! Almost there':pct>=50?'💪 Good effort — review your mistakes and try again':'📚 Keep going — review the lesson and try again';
+  $('topicRows').innerHTML=Object.entries(topics).map(([t,v])=>{
+    const p=Math.round(v.c/v.t*100);
+    return '<tr><td>'+t+'</td><td>'+v.c+' / '+v.t+'</td><td><div class="bar"><i style="width:'+p+'%"></i></div></td></tr>';
+  }).join('');
+  const wrong=QUESTIONS.map((q,i)=>({q,i})).filter(({q,i})=>answers[i]!==q.answer);
+  $('wrongBox').innerHTML=wrong.length?'<h3 style="color:var(--navy)">Review Your Mistakes ('+wrong.length+')</h3>'+wrong.map(({q,i})=>
+    '<div class="review"><b class="q">'+q.q+'</b><br>Your answer: '+(answers[i]>=0?q.options[answers[i]]:'— no answer —')+'<br>Correct answer: <b>'+q.options[q.answer]+'</b><br>'+q.explain+'</div>').join('')
+    :'<p class="msg" style="margin-top:18px">🎉 No mistakes! Every answer was correct.</p>';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+$('btnStart').onclick=start;
+$('btnRetry').onclick=start;
+$('btnHome').onclick=()=>{$('resultCard').classList.add('hidden');$('startCard').classList.remove('hidden');};
+</script>
+</body>
+</html>

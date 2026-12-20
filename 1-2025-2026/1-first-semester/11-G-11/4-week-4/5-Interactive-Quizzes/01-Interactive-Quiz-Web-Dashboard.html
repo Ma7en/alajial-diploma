@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interactive Quiz | Web Dashboard</title>
+<style>
+*{box-sizing:border-box}
+:root{--navy:#123a6d;--teal:#0e9594;--coral:#ff7a59;--yellow:#ffc53d;--bg:#eef4fb;--card:#fff;--text:#1d2b3a;--muted:#5b6b7c;--ok:#1a9e54;--bad:#d64545}
+body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:linear-gradient(160deg,#dbeafe,#eef4fb 45%,#fff7e6);color:var(--text);min-height:100vh}
+.wrap{max-width:860px;margin:0 auto;padding:22px 16px 60px}
+.hero{background:linear-gradient(135deg,var(--navy),#1b5fa8);color:#fff;border-radius:22px;padding:28px 26px;box-shadow:0 14px 34px rgba(18,58,109,.28)}
+.hero .pill{display:inline-block;background:var(--yellow);color:#5a3d00;font-weight:700;border-radius:999px;padding:4px 14px;font-size:14px}
+.hero h1{margin:12px 0 6px;font-size:34px}
+.hero p{margin:0;opacity:.92;font-size:17px}
+.card{background:var(--card);border-radius:20px;padding:24px;margin-top:18px;box-shadow:0 8px 24px rgba(18,58,109,.10)}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+@media(max-width:560px){.modes{grid-template-columns:1fr}.hero h1{font-size:27px}}
+.mode{border:2px solid #d7e4f2;border-radius:16px;padding:18px;cursor:pointer;text-align:left;background:#f8fbff;font-family:inherit}
+.mode:hover{border-color:var(--teal)}
+.mode.sel{border-color:var(--teal);background:#e6f7f7;box-shadow:0 0 0 3px rgba(14,149,148,.18)}
+.mode b{font-size:20px;color:var(--navy)}
+.mode span{display:block;color:var(--muted);margin-top:6px;line-height:1.7}
+.opts{display:flex;flex-wrap:wrap;gap:16px;margin-top:18px;align-items:center}
+.opts label{cursor:pointer;font-size:16px}
+.opts input[type=number]{width:64px;padding:5px;border:1px solid #c4d4e6;border-radius:8px;font-family:inherit}
+.btn{background:var(--teal);color:#fff;border:0;border-radius:14px;padding:14px 30px;font-size:18px;font-weight:700;cursor:pointer;font-family:inherit;margin-top:20px}
+.btn:hover{filter:brightness(1.07)}
+.btn.secondary{background:var(--navy)}
+.btn.ghost{background:#e8eff7;color:var(--navy)}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.topic{background:#e6f7f7;color:#0b6e6d;border-radius:999px;padding:4px 14px;font-weight:700;font-size:14px}
+.timer{font-weight:800;color:var(--coral);font-size:19px}
+.progress{height:12px;background:#e2ebf5;border-radius:999px;margin:16px 0 6px;overflow:hidden}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--yellow));border-radius:999px;transition:width .35s}
+.qtext{font-size:23px;font-weight:700;line-height:1.8;margin:14px 0 18px;white-space:pre-line}
+.qtext code,.opt code,.explain code{background:#eef2f8;border-radius:6px;padding:1px 7px;font-family:Consolas,monospace;display:inline-block}
+.opt{display:block;width:100%;text-align:left;background:#f8fbff;border:2px solid #d7e4f2;border-radius:14px;padding:15px 18px;margin:10px 0;font-size:18px;cursor:pointer;font-family:inherit;line-height:1.7}
+.opt:hover{border-color:var(--teal)}
+.opt.sel{border-color:var(--navy);background:#eaf2fd}
+.opt.correct{border-color:var(--ok);background:#e7f7ee}
+.opt.wrong{border-color:var(--bad);background:#fdecec}
+.opt:disabled{cursor:default;opacity:.95}
+.explain{border-radius:14px;padding:16px 18px;margin-top:16px;line-height:1.9;font-size:17px;display:none}
+.explain.ok{background:#e7f7ee;border:1px solid #b6e4c8}
+.explain.bad{background:#fdecec;border:1px solid #f3c2c2}
+.score{font-size:56px;font-weight:900;color:var(--navy);text-align:center;margin:8px 0}
+.score small{font-size:22px;color:var(--muted)}
+.msg{text-align:center;font-size:20px;font-weight:700}
+table{width:100%;border-collapse:collapse;margin-top:14px}
+th,td{padding:11px;border-bottom:1px solid #e2ebf5;text-align:left;font-size:16px}
+th{color:var(--navy)}
+.bar{height:10px;background:#e2ebf5;border-radius:999px;min-width:90px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--teal)}
+.review{border:1px solid #f3c2c2;background:#fff8f8;border-radius:14px;padding:16px 18px;margin:12px 0;line-height:1.9}
+.review b.q{color:var(--navy)}
+.hidden{display:none}
+.foot{text-align:center;color:var(--muted);margin-top:22px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <span class="pill">Computer / ICT | Grade 11</span>
+    <h1>Interactive Quiz: Web Dashboard</h1>
+    <p id="heroSub"></p>
+  </div>
+
+  <div class="card" id="startCard">
+    <b style="font-size:20px;color:var(--navy)">Choose a mode:</b>
+    <div class="modes">
+      <button class="mode sel" id="modePractice"><b>🎯 Practice Mode</b><span>Instant feedback and an explanation after every answer, so you learn as you go.</span></button>
+      <button class="mode" id="modeTest"><b>🏆 Test Mode</b><span>No help while you answer. At the end you get your score, a topic breakdown, and a review of your mistakes.</span></button>
+    </div>
+    <div class="opts">
+      <label><input type="checkbox" id="optShuffle" checked> Shuffle questions</label>
+      <label><input type="checkbox" id="optTimer"> Timer: <input type="number" id="optMinutes" value="15" min="1" max="120"> minutes</label>
+    </div>
+    <button class="btn" id="btnStart">Start Now ▶</button>
+  </div>
+
+  <div class="card hidden" id="quizCard">
+    <div class="topbar">
+      <span class="topic" id="qTopic"></span>
+      <span id="qCount" style="color:var(--muted);font-weight:700"></span>
+      <span class="timer hidden" id="timerBox">⏱ <span id="timerText"></span></span>
+    </div>
+    <div class="progress"><i id="progBar" style="width:0%"></i></div>
+    <div class="qtext" id="qText"></div>
+    <div id="qOpts"></div>
+    <div class="explain" id="qExplain"></div>
+    <button class="btn hidden" id="btnNext">Next →</button>
+  </div>
+
+  <div class="card hidden" id="resultCard">
+    <div class="msg" id="resMsg"></div>
+    <div class="score"><span id="resScore"></span><small id="resTotal"></small></div>
+    <div class="msg" id="resPct" style="color:var(--teal)"></div>
+    <h3 style="color:var(--navy)">Performance by Topic</h3>
+    <table><thead><tr><th>Topic</th><th>Score</th><th style="width:34%"></th></tr></thead><tbody id="topicRows"></tbody></table>
+    <div id="wrongBox"></div>
+    <button class="btn" id="btnRetry">Try Again 🔄</button>
+    <button class="btn ghost" id="btnHome">Back to Start</button>
+  </div>
+  <div class="foot">Interactive quiz prepared by Muse — works offline</div>
+</div>
+<script>
+const QUESTIONS = [{"topic": "Dashboard purpose", "q": "A dashboard is a visual tool that…", "options": ["stores code files for a project", "replaces the need for any data", "displays important information clearly and in an organised way, like a control panel", "only shows a login form"], "answer": 2, "explain": "Users quickly view and analyse key data."}, {"topic": "Dashboard purpose", "q": "Transforming raw data into actionable insights through real-time visualisation helps to…", "options": ["monitor performance, identify/respond to changes and simplify complex data at a glance", "hide data from decision-makers", "slow down reporting", "remove the need for charts"], "answer": 0, "explain": "That is the lesson's stated dashboard aim."}, {"topic": "Dashboard purpose", "q": "A teacher's dashboard showing grades, attendance and upcoming assignments helps the teacher to…", "options": ["write students' homework", "install Node.js", "design a logo", "view performance, track attendance, watch upcoming tasks and make informed decisions"], "answer": 3, "explain": "It manages student information efficiently."}, {"topic": "Dashboard purpose", "q": "An admin dashboard/panel supports functions such as…", "options": ["only changing the website's font", "insight into user behaviour, handling profiles violating terms, and tracking transactions", "deleting the database daily", "printing reports on paper only"], "answer": 1, "explain": "Every web application needs one for internal details."}, {"topic": "Dashboard purpose", "q": "Dashboards are used across finance, engineering, science, commerce and especially…", "options": ["paper filing", "IoT, where data visualisation is crucial", "offline calculators", "text-only terminals"], "answer": 1, "explain": "IoT dashboards are extremely popular."}, {"topic": "React basics", "q": "React is…", "options": ["a programming language for servers", "a CSS layout model", "a database for dashboards", "a widely popular open-source, component-based JavaScript library developed by Facebook for building user interfaces"], "answer": 3, "explain": "It focuses solely on the view layer, web or mobile."}, {"topic": "Components", "q": "Component-based design means the user interface is…", "options": ["divided into several components, each with its own design and functionality", "written as one huge file with no parts", "designed only with images", "built without JavaScript"], "answer": 0, "explain": "Components are React's core building blocks."}, {"topic": "Components", "q": "Why is a Navigation Bar a good example of reusability?", "options": ["It must be rewritten for every page", "It only works on the home page", "It can be created once and used across multiple pages", "It stores project dependencies"], "answer": 2, "explain": "Components are reusable across pages/apps."}, {"topic": "Components", "q": "Component-based design helps error detection because you can…", "options": ["ignore errors completely", "delete the whole app safely", "avoid testing", "debug only the specific component with the error instead of the whole application"], "answer": 3, "explain": "Isolated components isolate faults."}, {"topic": "React basics", "q": "Before building a React app, Node.js must be installed. Node.js is…", "options": ["a JavaScript library by Facebook", "an open-source, cross-platform runtime that executes JavaScript on the server (not a language)", "a CSS framework", "a charting library"], "answer": 1, "explain": "It includes npm, the node package manager."}, {"topic": "React basics", "q": "npm is needed in this lesson to…", "options": ["style the sidebar", "draw charts", "download the React library and create a React project", "host images"], "answer": 2, "explain": "npm = node package manager, bundled with Node."}, {"topic": "React basics", "q": "A Single Page Application (SPA) is an application design where…", "options": ["the entire web application is rendered on a single page, new content appearing as you scroll", "every click opens a new browser window", "only one user can visit", "there is no JavaScript"], "answer": 0, "explain": "SPAs are a common React use."}, {"topic": "Project setup", "q": "The lesson's dashboard project folder is named… and opened in VS Code via File → Open Folder.", "options": ["react-dashboard", "dashboard-css", "node_modules", "public-html"], "answer": 0, "explain": "Its purpose: display/track sales and users of an organisation."}, {"topic": "Project setup", "q": "Running npx create-react-app . (with a dot) does what?", "options": ["Starts the app on port 3000", "Deletes unwanted demo content", "Downloads needed files and sets up the React project inside the same folder", "Installs the Recharts library"], "answer": 2, "explain": "A folder name instead of the dot creates it elsewhere."}, {"topic": "Project structure", "q": "The node_modules folder contains…", "options": ["only images and icons", "all project dependencies, including the React library", "the root component", "CSS files for the header"], "answer": 1, "explain": "Dependencies live in node_modules."}, {"topic": "Project structure", "q": "The public directory contains assets and index.html, which…", "options": ["is the root component", "contains all components", "lists dependencies and scripts", "acts as the entry point for rendering the React application in the browser"], "answer": 3, "explain": "index.html is the single HTML file."}, {"topic": "Project structure", "q": "In src, index.js and App.js are respectively…", "options": ["both are CSS files", "index.js is the root component; App.js is a test file", "index.js kick-starts the app/injecting components into index.html; App.js is the primary/root component", "both list project dependencies"], "answer": 2, "explain": "All other components must be included in App.js."}, {"topic": "Project structure", "q": "package.json is a JSON file containing…", "options": ["the dashboard's sales data", "CSS properties for widgets", "the Header component code", "names of all project dependencies plus scripts/commands"], "answer": 3, "explain": "It records dependencies and scripts."}, {"topic": "Project setup", "q": "npm start launches a local server and the app appears at…", "options": ["https://recharts.org", "http://localhost:3000", "http://localhost:8080/admin", "file:///react-dashboard"], "answer": 1, "explain": "Port 3000 is the default."}, {"topic": "Components", "q": "After removing demo content from index.html and App.js, running the app shows a blank page because…", "options": ["the default content responsible for the output was removed", "React was uninstalled", "the server stopped", "CSS failed to load"], "answer": 0, "explain": "New content is then created from scratch."}, {"topic": "Components", "q": "Component files are organised by creating a components folder inside…", "options": ["src, e.g. Header.jsx, Sidebar.jsx and Dashboard.jsx", "public", "node_modules", "the css folder"], "answer": 0, "explain": "This keeps components organised."}, {"topic": "Components", "q": "JSX (JavaScript XML) is required because…", "options": ["CSS cannot style React apps", "HTML cannot be written directly in a JavaScript file, and JSX allows writing HTML within JavaScript", "React has only JavaScript files and no HTML file at all", "browsers cannot read .jsx files"], "answer": 1, "explain": "There is one HTML file; components are .js/.jsx."}, {"topic": "Components", "q": "Every React component file's fixed format is…", "options": ["a <form>, a table and a navbar", "only a heading tag", "import React, a function with a return statement defining the component, and an export statement", "CSS rules and a media query"], "answer": 2, "explain": "Export makes it available to other components."}, {"topic": "Components", "q": "The Header heading does not appear until you import Header into App.js and…", "options": ["restart the computer", "rename it to index.html", "add it to package.json", "write its name like an HTML tag where it should appear — rendering the component"], "answer": 3, "explain": "App.js is the parent; others are child components."}, {"topic": "Styling and layout", "q": "In React you assign CSS classes with className instead of class because…", "options": ["class is a reserved keyword in JavaScript", "className loads faster", "browsers ignore class", "CSS requires it"], "answer": 0, "explain": "style.css is imported into the component; Flexbox (display:flex on .app-body, height 90vh) aligns Sidebar and Dashboard side by side, Dashboard using flex:1."}];
+let mode='practice', order=[], idx=0, answers=[], timerId=null, remain=0, locked=false;
+const $=id=>document.getElementById(id);
+$('heroSub').textContent = QUESTIONS.length + ' questions from this lesson: understanding, application, and real-life scenarios.';
+function setMode(m){mode=m;$('modePractice').classList.toggle('sel',m==='practice');$('modeTest').classList.toggle('sel',m==='test');}
+$('modePractice').onclick=()=>setMode('practice');
+$('modeTest').onclick=()=>setMode('test');
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function start(){
+  order=QUESTIONS.map((_,i)=>i);
+  if($('optShuffle').checked) shuffle(order);
+  idx=0;answers=new Array(QUESTIONS.length).fill(-1);
+  $('startCard').classList.add('hidden');$('resultCard').classList.add('hidden');$('quizCard').classList.remove('hidden');
+  clearInterval(timerId);
+  if($('optTimer').checked){remain=Math.max(1,parseInt($('optMinutes').value)||15)*60;$('timerBox').classList.remove('hidden');tick();
+    timerId=setInterval(()=>{remain--;tick();if(remain<=0){clearInterval(timerId);finish();}},1000);}
+  else $('timerBox').classList.add('hidden');
+  show();
+}
+function tick(){const m=Math.floor(remain/60),s=remain%60;$('timerText').textContent=m+':'+String(s).padStart(2,'0');}
+function show(){
+  locked=false;
+  const q=QUESTIONS[order[idx]];
+  $('qTopic').textContent=q.topic;
+  $('qCount').textContent='Question '+(idx+1)+' of '+QUESTIONS.length;
+  $('progBar').style.width=(idx/QUESTIONS.length*100)+'%';
+  $('qText').innerHTML=q.q;
+  const box=$('qOpts');box.innerHTML='';
+  q.options.forEach((op,i)=>{
+    const b=document.createElement('button');b.className='opt';b.innerHTML=op;
+    b.onclick=()=>choose(i,b);box.appendChild(b);
+  });
+  $('qExplain').style.display='none';$('btnNext').classList.add('hidden');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function choose(i,btn){
+  if(locked)return;
+  answers[order[idx]]=i;
+  const q=QUESTIONS[order[idx]];
+  const btns=[...$('qOpts').children];
+  if(mode==='practice'){
+    locked=true;
+    btns.forEach((b,j)=>{b.disabled=true;if(j===q.answer)b.classList.add('correct');});
+    if(i!==q.answer)btn.classList.add('wrong');
+    const ex=$('qExplain');
+    ex.className='explain '+(i===q.answer?'ok':'bad');
+    ex.innerHTML=(i===q.answer?'✅ <b>Correct!</b> ':'❌ <b>Not quite.</b> ')+q.explain;
+    ex.style.display='block';
+    $('btnNext').textContent=idx===QUESTIONS.length-1?'Show Result 🏁':'Next →';
+    $('btnNext').classList.remove('hidden');
+  }else{
+    btns.forEach(b=>b.classList.remove('sel'));btn.classList.add('sel');
+    $('btnNext').textContent=idx===QUESTIONS.length-1?'Finish and Show Result 🏁':'Next →';
+    $('btnNext').classList.remove('hidden');
+  }
+}
+$('btnNext').onclick=()=>{if(idx<QUESTIONS.length-1){idx++;show();}else finish();};
+function finish(){
+  clearInterval(timerId);
+  $('quizCard').classList.add('hidden');$('resultCard').classList.remove('hidden');
+  let correct=0;const topics={};
+  QUESTIONS.forEach((q,i)=>{
+    topics[q.topic]=topics[q.topic]||{c:0,t:0};topics[q.topic].t++;
+    if(answers[i]===q.answer){correct++;topics[q.topic].c++;}
+  });
+  const pct=Math.round(correct/QUESTIONS.length*100);
+  $('resScore').textContent=correct;$('resTotal').textContent=' / '+QUESTIONS.length;
+  $('resPct').textContent='Score: '+pct+'%';
+  $('resMsg').textContent=pct>=90?'🌟 Excellent! You mastered this lesson':pct>=75?'👏 Well done! Almost there':pct>=50?'💪 Good effort — review your mistakes and try again':'📚 Keep going — review the lesson and try again';
+  $('topicRows').innerHTML=Object.entries(topics).map(([t,v])=>{
+    const p=Math.round(v.c/v.t*100);
+    return '<tr><td>'+t+'</td><td>'+v.c+' / '+v.t+'</td><td><div class="bar"><i style="width:'+p+'%"></i></div></td></tr>';
+  }).join('');
+  const wrong=QUESTIONS.map((q,i)=>({q,i})).filter(({q,i})=>answers[i]!==q.answer);
+  $('wrongBox').innerHTML=wrong.length?'<h3 style="color:var(--navy)">Review Your Mistakes ('+wrong.length+')</h3>'+wrong.map(({q,i})=>
+    '<div class="review"><b class="q">'+q.q+'</b><br>Your answer: '+(answers[i]>=0?q.options[answers[i]]:'— no answer —')+'<br>Correct answer: <b>'+q.options[q.answer]+'</b><br>'+q.explain+'</div>').join('')
+    :'<p class="msg" style="margin-top:18px">🎉 No mistakes! Every answer was correct.</p>';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+$('btnStart').onclick=start;
+$('btnRetry').onclick=start;
+$('btnHome').onclick=()=>{$('resultCard').classList.add('hidden');$('startCard').classList.remove('hidden');};
+</script>
+</body>
+</html>
