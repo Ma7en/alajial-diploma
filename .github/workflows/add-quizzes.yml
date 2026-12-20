@@ -1,0 +1,34 @@
+name: add-quizzes
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/add-quizzes.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            quizzes.zip
+            .github/workflows/add-quizzes.yml
+          sparse-checkout-cone-mode: false
+      - name: Unpack interactive quizzes into 5-Interactive-Quizzes folders
+        run: |
+          set -e
+          test -f quizzes.zip
+          unzip -q -o quizzes.zip
+          rm -f quizzes.zip .github/workflows/add-quizzes.yml
+          count=$(find . -path '*/5-Interactive-Quizzes/01-Interactive-Quiz-*.html' | wc -l)
+          echo "quiz files in tree: $count"
+          test "$count" -eq 150
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --sparse -A
+          git commit -m "Add interactive quizzes for 150 lessons in 5-Interactive-Quizzes"
+          git push origin main
+          git rev-parse HEAD
