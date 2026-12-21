@@ -256,12 +256,12 @@ function lessonPage(w){
     ${w.quiz?`<span class="badge quizb">🎯 ${t('quiz')}</span>`:''}
     <button class="fav ${favs.has(key(w))?'on':''}" onclick="toggleFav('${key(w)}',event)">★</button></div>
     <h3 style="font-size:28px">${esc(w.title || (t('week')+' '+w.week))}</h3>
-    <div class="sub">${w.files.filter(visible).length} ${t('filesN')}</div>`;
+    <div class="sub">${w.files.filter(visible).length} ${t('filesN')}</div></div>`;
   keys.forEach(g => {
-    html += `<div class="group"><h4 style="font-size:18px">${(GROUPS[g]||[g,g])[lang==='ar'?1:0]} (${groups[g].length})</h4>${groups[g].map(fileRow).join('')}</div>`;
+    html += `<div class="card" style="margin-top:16px"><div class="group" style="margin-top:0"><h4 style="font-size:18px">${(GROUPS[g]||[g,g])[lang==='ar'?1:0]} (${groups[g].length})</h4>${groups[g].map(fileRow).join('')}</div></div>`;
   });
-  if (lockedN) html += `<div class="locked-row"><span>🔒</span><span class="nm">${t('lockedKeys')} (${lockedN})</span><button class="unlock-btn" onclick="tryUnlock()">${t('unlock')}</button></div>`;
-  html += `<button class="open" style="background:var(--navy)" onclick="go(${w.sem},${w.grade})">← ${t('back')}</button></div>`;
+  if (lockedN) html += `<div class="card" style="margin-top:16px"><div class="locked-row" style="margin-top:0"><span>🔒</span><span class="nm">${t('lockedKeys')} (${lockedN})</span><button class="unlock-btn" onclick="tryUnlock()">${t('unlock')}</button></div></div>`;
+  html += `<button class="open" style="background:var(--navy);margin-top:16px" onclick="go(${w.sem},${w.grade})">← ${t('back')}</button>`;
   return html;
 }
 function otherFor(sem2, grade2){
