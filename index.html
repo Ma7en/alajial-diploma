@@ -136,14 +136,14 @@ const I18N = {
   onlyquiz:"Weeks with a quiz",foot:"Al Ajial Diploma — Computer & ICT · Prepared for our students and teachers",
   search:"Search a lesson, week or file…",all:"All",sem1:"First Semester",sem2:"Second Semester",
   grade:"Grade",week:"Week",open:"Show files",close:"Hide files",quiz:"Interactive Quiz",
-  teacher:"Teacher",chooseSem:"Choose the semester",gradeFiles:"Grade files & semester plan",semFiles:"Semester files",plan:"Semester Plan",chooseGrade:"Choose the grade",home:"Home",weeksN:"weeks",results:"Search results",lockedKeys:"Answer keys are locked — teacher only",unlock:"Unlock with code",enterPin:"Enter teacher code",wrongPin:"Wrong code",lockAgain:"Lock answer keys",noRes:"No results. Try a different search or filter.",other:"More files",filesN:"files"},
+  teacher:"Teacher",chooseSem:"Choose the semester",gradeFiles:"Grade files & semester plan",openLesson:"Open lesson",back:"Back",semFiles:"Semester files",plan:"Semester Plan",chooseGrade:"Choose the grade",home:"Home",weeksN:"weeks",results:"Search results",lockedKeys:"Answer keys are locked — teacher only",unlock:"Unlock with code",enterPin:"Enter teacher code",wrongPin:"Wrong code",lockAgain:"Lock answer keys",noRes:"No results. Try a different search or filter.",other:"More files",filesN:"files"},
  ar:{pill:"الحاسب وتقنية المعلومات — مدارس الأجيال العالمية · الدبلومة",title:"مواد الحاسب وتقنية المعلومات",title2:"Computer & ICT Materials",
   sub:"مكتبة تعليمية متكاملة من الصف الأول إلى الثاني عشر، 2025–2026: ملفات الدروس والعروض والاختبارات التفاعلية والفيديوهات وأوراق العمل — جاهزة لكل أسبوع.",
   weeks:"أسبوع",files:"ملف",quizzes:"اختبار تفاعلي",grades:"صف",favs:"المفضلة",
   onlyquiz:"الأسابيع اللي فيها اختبار",foot:"دبلومة الأجيال — الحاسب وتقنية المعلومات · أُعدّت لطلابنا ومعلمينا",
   search:"ابحث عن درس أو أسبوع أو ملف…",all:"الكل",sem1:"الترم الأول",sem2:"الترم الثاني",
   grade:"الصف",week:"أسبوع",open:"عرض الملفات",close:"إخفاء الملفات",quiz:"اختبار تفاعلي",
-  teacher:"المعلم",chooseSem:"اختر الترم",gradeFiles:"ملفات الصف وخطة الترم",semFiles:"ملفات الترم",plan:"خطة الترم",chooseGrade:"اختر الصف الدراسي",home:"الرئيسية",weeksN:"أسبوع",results:"نتائج البحث",lockedKeys:"نماذج الإجابة مقفولة — للمعلم فقط",unlock:"فتح بالرمز",enterPin:"أدخل رمز المعلم",wrongPin:"رمز غير صحيح",lockAgain:"قفل نماذج الإجابة",noRes:"لا توجد نتائج. جرّب بحثًا أو فلترًا مختلفًا.",other:"ملفات إضافية",filesN:"ملف"}
+  teacher:"المعلم",chooseSem:"اختر الترم",gradeFiles:"ملفات الصف وخطة الترم",openLesson:"فتح الدرس",back:"رجوع",semFiles:"ملفات الترم",plan:"خطة الترم",chooseGrade:"اختر الصف الدراسي",home:"الرئيسية",weeksN:"أسبوع",results:"نتائج البحث",lockedKeys:"نماذج الإجابة مقفولة — للمعلم فقط",unlock:"فتح بالرمز",enterPin:"أدخل رمز المعلم",wrongPin:"رمز غير صحيح",lockAgain:"قفل نماذج الإجابة",noRes:"لا توجد نتائج. جرّب بحثًا أو فلترًا مختلفًا.",other:"ملفات إضافية",filesN:"ملف"}
 };
 const GROUPS = {
  "Lesson File":["📘 Lesson File","📘 ملف الدرس"],
@@ -157,7 +157,7 @@ const GROUPS = {
 };
 let lang = localStorage.getItem('dip-lang') || 'en';
 let sem = 0, grade = 0, favOnly = false, quizOnly = false;
-let view = {sem:0, grade:0};
+let view = {sem:0, grade:0, week:''};
 let favs = new Set(JSON.parse(localStorage.getItem('dip-favs') || '[]'));
 if (localStorage.getItem('dip-dark') === '1') document.body.classList.add('dark');
 const PIN_HASH = "bc83cbb2d6dcba934deedb695609dd3ae689a72b210a8f1b86f6b1bc4c68d348";
@@ -219,32 +219,50 @@ const GRAD = [
  'linear-gradient(120deg,#4a1942,#9d4edd)','linear-gradient(120deg,#7f5539,#dda15e)'];
 const AR_GRADE = ['','الصف الأول','الصف الثاني','الصف الثالث','الصف الرابع','الصف الخامس','الصف السادس','الصف السابع','الصف الثامن','الصف التاسع','الصف العاشر','الصف الحادي عشر','الصف الثاني عشر'];
 const EN_GRADE = ['','First Grade','Second Grade','Third Grade','Fourth Grade','Fifth Grade','Sixth Grade','Seventh Grade','Eighth Grade','Ninth Grade','Tenth Grade','Eleventh Grade','Twelfth Grade'];
-function go(s2, g2){ view = {sem:s2, grade:g2}; window.scrollTo({top:0,behavior:'smooth'}); render(); }
+function go(s2, g2, wk){ view = {sem:s2, grade:g2, week:wk||''}; window.scrollTo({top:0,behavior:'smooth'}); render(); }
 function counts(list){ return {w:list.length, f:list.reduce((a,w)=>a+w.files.filter(visible).length,0)}; }
 function crumbs(){
   let h = `<div class="crumbs"><button onclick="go(0,0)">🏠 ${t('home')}</button>`;
   if (view.sem) h += `<span class="sep">›</span><button onclick="go(${view.sem},0)">${t(view.sem===1?'sem1':'sem2')}</button>`;
-  if (view.grade) h += `<span class="sep">›</span><span>${lang==='ar'?AR_GRADE[view.grade]:EN_GRADE[view.grade]}</span>`;
+  if (view.grade) h += `<span class="sep">›</span>` + (view.week
+    ? `<button onclick="go(${view.sem},${view.grade})">${lang==='ar'?AR_GRADE[view.grade]:EN_GRADE[view.grade]}</button>`
+    : `<span>${lang==='ar'?AR_GRADE[view.grade]:EN_GRADE[view.grade]}</span>`);
   return h + '</div>';
 }
 function weekCards(list){
   let html = '<div class="grid">';
-  list.forEach((w, i) => {
-    const groups = {};
-    w.files.filter(visible).forEach(f => (groups[f[0]] = groups[f[0]] || []).push(f));
-    const lockedN = teacherUnlocked ? 0 : w.files.filter(isAnswer).length;
-    const ghtml = Object.entries(groups).map(([g, fs]) =>
-      `<div class="group"><h4>${(GROUPS[g]||[g,g])[lang==='ar'?1:0]}</h4>${fs.map(fileRow).join('')}</div>`).join('');
+  list.forEach(w => {
     html += `<div class="card" id="w-${key(w)}">
       <div class="meta"><span class="badge">${t('week')} ${w.week}</span>
       ${w.quiz?`<span class="badge quizb">🎯 ${t('quiz')}</span>`:''}
       <button class="fav ${favs.has(key(w))?'on':''}" onclick="toggleFav('${key(w)}',event)">★</button></div>
       <h3>${esc(w.title || (t('week')+' '+w.week))}</h3>
       <div class="sub">${w.files.filter(visible).length} ${t('filesN')}</div>
-      <button class="open" onclick="toggleFiles('f${i}',this)">${t('open')}</button>
-      <div class="files" id="f${i}">${ghtml}${lockedN?`<div class="locked-row"><span>🔒</span><span class="nm">${t('lockedKeys')} (${lockedN})</span><button class="unlock-btn" onclick="tryUnlock()">${t('unlock')}</button></div>`:''}</div></div>`;
+      <button class="open" onclick="go(${w.sem},${w.grade},'${key(w)}')">${t('openLesson')} ←</button></div>`;
   });
   return html + '</div>';
+}
+function lessonPage(w){
+  const groups = {};
+  w.files.filter(visible).forEach(f => (groups[f[0]] = groups[f[0]] || []).push(f));
+  const lockedN = teacherUnlocked ? 0 : w.files.filter(isAnswer).length;
+  const order = ['Lesson File','2-Prepare-lesson','3-Explanation','4-Presentations','5-Interactive-Quizzes','6-Videos','7-worksheet','8-Quiz'];
+  const keys = Object.keys(groups).sort((a,b) => (order.indexOf(a)<0?50:order.indexOf(a)) - (order.indexOf(b)<0?50:order.indexOf(b)));
+  let html = crumbs();
+  html += `<div class="card" style="margin-top:16px">
+    <div class="meta"><span class="badge">${t(w.sem===1?'sem1':'sem2')}</span>
+    <span class="badge">${lang==='ar'?AR_GRADE[w.grade]:EN_GRADE[w.grade]}</span>
+    <span class="badge">${t('week')} ${w.week}</span>
+    ${w.quiz?`<span class="badge quizb">🎯 ${t('quiz')}</span>`:''}
+    <button class="fav ${favs.has(key(w))?'on':''}" onclick="toggleFav('${key(w)}',event)">★</button></div>
+    <h3 style="font-size:28px">${esc(w.title || (t('week')+' '+w.week))}</h3>
+    <div class="sub">${w.files.filter(visible).length} ${t('filesN')}</div>`;
+  keys.forEach(g => {
+    html += `<div class="group"><h4 style="font-size:18px">${(GROUPS[g]||[g,g])[lang==='ar'?1:0]} (${groups[g].length})</h4>${groups[g].map(fileRow).join('')}</div>`;
+  });
+  if (lockedN) html += `<div class="locked-row"><span>🔒</span><span class="nm">${t('lockedKeys')} (${lockedN})</span><button class="unlock-btn" onclick="tryUnlock()">${t('unlock')}</button></div>`;
+  html += `<button class="open" style="background:var(--navy)" onclick="go(${w.sem},${w.grade})">← ${t('back')}</button></div>`;
+  return html;
 }
 function otherFor(sem2, grade2){
   return DATA.other.map(([p,s]) => ['', p.split('/').pop(), p, s]).filter(f => {
@@ -279,7 +297,11 @@ function render(){
   const matchQ = w => !q || (w.title+' week '+w.week+' grade '+w.grade+' '+
             w.files.filter(visible).map(f=>f[1]).join(' ')).toLowerCase().includes(q);
   let html = '', shown = 1;
-  if (q || favOnly || quizOnly){
+  if (view.week && !q){
+    const w = DATA.weeks.find(x => key(x) === view.week);
+    html = w ? lessonPage(w) : crumbs();
+    shown = w ? 1 : 0;
+  } else if (q || favOnly || quizOnly){
     const list = DATA.weeks.filter(w => (!view.sem || w.sem===view.sem) && (!view.grade || w.grade===view.grade) &&
       (!favOnly || favs.has(key(w))) && (!quizOnly || w.quiz) && matchQ(w));
     shown = list.length;
