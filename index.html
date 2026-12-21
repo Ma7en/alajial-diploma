@@ -53,6 +53,10 @@ body.dark .group h4{color:#8fc3f5}
 .file .sz{color:var(--muted);font-size:12.5px;white-space:nowrap}
 .file.quizf{border-color:var(--yellow);background:#fffaf0}
 body.dark .file.quizf{background:#2a2410}
+.locked-row{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:11px;background:#fdf2f2;border:1px dashed #f0b4b4;margin-top:14px}
+body.dark .locked-row{background:#2c1a1a;border-color:#6b2a2a}
+.locked-row .nm{flex:1;font-weight:700;font-size:14.5px}
+.unlock-btn{background:var(--coral);color:#fff;border:0;border-radius:9px;padding:8px 14px;font-weight:700;cursor:pointer;font-family:inherit}
 .empty{text-align:center;color:var(--muted);padding:50px 0;font-size:18px}
 footer{text-align:center;color:var(--muted);margin-top:50px;font-size:14px}
 </style>
@@ -65,7 +69,7 @@ footer{text-align:center;color:var(--muted);margin-top:50px;font-size:14px}
     <p data-i="sub">Grades 1–12 · 2025–2026 · Lesson files, presentations, interactive quizzes, videos and worksheets</p>
     <div class="stats">
       <div class="stat"><b>302</b><span data-i="weeks">Weeks</span></div>
-      <div class="stat"><b>4,992</b><span data-i="files">Files</span></div>
+      <div class="stat"><b id="nFiles">4,992</b><span data-i="files">Files</span></div>
       <div class="stat"><b>150</b><span data-i="quizzes">Interactive quizzes</span></div>
       <div class="stat"><b>12</b><span data-i="grades">Grades</span></div>
     </div>
@@ -79,6 +83,7 @@ footer{text-align:center;color:var(--muted);margin-top:50px;font-size:14px}
       <button class="tool" id="langBtn">العربية</button>
       <button class="tool" id="darkBtn">🌙</button>
       <button class="tool" id="favBtn">⭐ <span data-i="favs">Favorites</span></button>
+      <button class="tool" id="teacherBtn">🔒 <span data-i="teacher">Teacher</span></button>
       <button class="tool" id="quizBtn">🎯 <span data-i="onlyquiz">Weeks with a quiz</span></button>
     </div>
   </div>
@@ -97,14 +102,14 @@ const I18N = {
   onlyquiz:"Weeks with a quiz",foot:"Al Ajial Diploma — Computer & ICT · Prepared for our students and teachers",
   search:"Search a lesson, week or file…",all:"All",sem1:"First Semester",sem2:"Second Semester",
   grade:"Grade",week:"Week",open:"Show files",close:"Hide files",quiz:"Interactive Quiz",
-  noRes:"No results. Try a different search or filter.",other:"More files",filesN:"files"},
+  teacher:"Teacher",lockedKeys:"Answer keys are locked — teacher only",unlock:"Unlock with code",enterPin:"Enter teacher code",wrongPin:"Wrong code",lockAgain:"Lock answer keys",noRes:"No results. Try a different search or filter.",other:"More files",filesN:"files"},
  ar:{pill:"مدارس الأجيال العالمية · الدبلومة",title:"مواد الحاسب وتقنية المعلومات",
   sub:"من الصف الأول إلى الثاني عشر · 2025–2026 · ملفات الدروس والعروض والاختبارات التفاعلية والفيديوهات وأوراق العمل",
   weeks:"أسبوع",files:"ملف",quizzes:"اختبار تفاعلي",grades:"صف",favs:"المفضلة",
   onlyquiz:"الأسابيع اللي فيها اختبار",foot:"دبلومة الأجيال — الحاسب وتقنية المعلومات · أُعدّت لطلابنا ومعلمينا",
   search:"ابحث عن درس أو أسبوع أو ملف…",all:"الكل",sem1:"الترم الأول",sem2:"الترم الثاني",
   grade:"الصف",week:"أسبوع",open:"عرض الملفات",close:"إخفاء الملفات",quiz:"اختبار تفاعلي",
-  noRes:"لا توجد نتائج. جرّب بحثًا أو فلترًا مختلفًا.",other:"ملفات إضافية",filesN:"ملف"}
+  teacher:"المعلم",lockedKeys:"نماذج الإجابة مقفولة — للمعلم فقط",unlock:"فتح بالرمز",enterPin:"أدخل رمز المعلم",wrongPin:"رمز غير صحيح",lockAgain:"قفل نماذج الإجابة",noRes:"لا توجد نتائج. جرّب بحثًا أو فلترًا مختلفًا.",other:"ملفات إضافية",filesN:"ملف"}
 };
 const GROUPS = {
  "Lesson File":["📘 Lesson File","📘 ملف الدرس"],
@@ -120,6 +125,18 @@ let lang = localStorage.getItem('dip-lang') || 'en';
 let sem = 0, grade = 0, favOnly = false, quizOnly = false;
 let favs = new Set(JSON.parse(localStorage.getItem('dip-favs') || '[]'));
 if (localStorage.getItem('dip-dark') === '1') document.body.classList.add('dark');
+const PIN_HASH = "bc83cbb2d6dcba934deedb695609dd3ae689a72b210a8f1b86f6b1bc4c68d348";
+let teacherUnlocked = sessionStorage.getItem('dip-teacher') === '1';
+const isAnswer = f => /answer/i.test(f[2]) && !/no[- ]?answers/i.test(f[1]);
+const visible = f => teacherUnlocked || !isAnswer(f);
+async function tryUnlock(){
+  if (teacherUnlocked){ teacherUnlocked=false; sessionStorage.removeItem('dip-teacher'); render(); return; }
+  const pin = prompt(t('enterPin')); if (pin === null) return;
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pin.trim()));
+  const hex = [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+  if (hex === PIN_HASH){ teacherUnlocked=true; sessionStorage.setItem('dip-teacher','1'); render(); }
+  else alert(t('wrongPin'));
+}
 const $ = id => document.getElementById(id);
 const t = k => I18N[lang][k];
 const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -168,18 +185,22 @@ function fileRow(f){
     <span class="sz">${fmtSize(size)}</span></a>`;
 }
 function render(){
+  $('teacherBtn').innerHTML = teacherUnlocked ? '🔓 '+t('lockAgain') : '🔒 '+t('teacher');
+  const totalVisible = DATA.weeks.reduce((a,w)=>a+w.files.filter(visible).length,0) + DATA.other.map(([p,s])=>['',p.split('/').pop(),p,s]).filter(visible).length;
+  $('nFiles').textContent = totalVisible.toLocaleString('en-US');
   const q = $('q').value.trim().toLowerCase();
   const list = DATA.weeks.filter(w =>
     (!sem || w.sem === sem) && (!grade || w.grade === grade) &&
     (!favOnly || favs.has(key(w))) && (!quizOnly || w.quiz) &&
     (!q || (w.title+' week '+w.week+' grade '+w.grade+' '+
-            w.files.map(f=>f[1]).join(' ')).toLowerCase().includes(q)));
+            w.files.filter(visible).map(f=>f[1]).join(' ')).toLowerCase().includes(q)));
   let html = '', lastSec = '';
   list.forEach((w, i) => {
     const sec = t(w.sem===1?'sem1':'sem2') + ' · ' + t('grade') + ' ' + w.grade;
     if (sec !== lastSec){ if (html) html += '</div>'; html += `<h2 class="sec">${sec}</h2><div class="grid">`; lastSec = sec; }
     const groups = {};
-    w.files.forEach(f => (groups[f[0]] = groups[f[0]] || []).push(f));
+    w.files.filter(visible).forEach(f => (groups[f[0]] = groups[f[0]] || []).push(f));
+    const lockedN = teacherUnlocked ? 0 : w.files.filter(isAnswer).length;
     const ghtml = Object.entries(groups).map(([g, fs]) =>
       `<div class="group"><h4>${(GROUPS[g]||[g,g])[lang==='ar'?1:0]}</h4>${fs.map(fileRow).join('')}</div>`).join('');
     html += `<div class="card" id="w-${key(w)}">
@@ -187,20 +208,21 @@ function render(){
       ${w.quiz?`<span class="badge quizb">🎯 ${t('quiz')}</span>`:''}
       <button class="fav ${favs.has(key(w))?'on':''}" onclick="toggleFav('${key(w)}',event)">★</button></div>
       <h3>${esc(w.title || (t('week')+' '+w.week))}</h3>
-      <div class="sub">${w.files.length} ${t('filesN')}</div>
+      <div class="sub">${w.files.filter(visible).length} ${t('filesN')}</div>
       <button class="open" onclick="toggleFiles('f${i}',this)">${t('open')}</button>
-      <div class="files" id="f${i}">${ghtml}</div></div>`;
+      <div class="files" id="f${i}">${ghtml}${lockedN?`<div class="locked-row"><span>🔒</span><span class="nm">${t('lockedKeys')} (${lockedN})</span><button class="unlock-btn" onclick="tryUnlock()">${t('unlock')}</button></div>`:''}</div></div>`;
   });
   if (html) html += '</div>';
   if (!q && !sem && !grade && !favOnly && !quizOnly && DATA.other.length){
     html += `<h2 class="sec">${t('other')}</h2><div class="grid"><div class="card">` +
-      DATA.other.map(([p,s]) => fileRow(['', p.split('/').pop(), p, s])).join('') + '</div></div>';
+      DATA.other.map(([p,s]) => ['', p.split('/').pop(), p, s]).filter(visible).map(fileRow).join('') + (teacherUnlocked ? '' : (()=>{const n=DATA.other.map(([p,s])=>['',p.split('/').pop(),p,s]).filter(isAnswer).length; return n?`<div class="locked-row"><span>🔒</span><span class="nm">${t('lockedKeys')} (${n})</span><button class="unlock-btn" onclick="tryUnlock()">${t('unlock')}</button></div>`:''})()) + '</div></div>';
   }
   $('list').innerHTML = html;
   $('empty').style.display = list.length ? 'none' : 'block';
   $('empty').textContent = t('noRes');
 }
 $('q').addEventListener('input', render);
+$('teacherBtn').onclick = tryUnlock;
 $('langBtn').onclick = () => { lang = lang==='en'?'ar':'en'; localStorage.setItem('dip-lang', lang); applyLang(); };
 $('darkBtn').onclick = () => {
   document.body.classList.toggle('dark');
