@@ -136,14 +136,14 @@ const I18N = {
   onlyquiz:"Weeks with a quiz",foot:"Al Ajial Diploma — Computer & ICT · Prepared for our students and teachers",
   search:"Search a lesson, week or file…",all:"All",sem1:"First Semester",sem2:"Second Semester",
   grade:"Grade",week:"Week",open:"Show files",close:"Hide files",quiz:"Interactive Quiz",
-  teacher:"Teacher",chooseSem:"Choose the semester",chooseGrade:"Choose the grade",home:"Home",weeksN:"weeks",results:"Search results",lockedKeys:"Answer keys are locked — teacher only",unlock:"Unlock with code",enterPin:"Enter teacher code",wrongPin:"Wrong code",lockAgain:"Lock answer keys",noRes:"No results. Try a different search or filter.",other:"More files",filesN:"files"},
+  teacher:"Teacher",chooseSem:"Choose the semester",gradeFiles:"Grade files & semester plan",semFiles:"Semester files",plan:"Semester Plan",chooseGrade:"Choose the grade",home:"Home",weeksN:"weeks",results:"Search results",lockedKeys:"Answer keys are locked — teacher only",unlock:"Unlock with code",enterPin:"Enter teacher code",wrongPin:"Wrong code",lockAgain:"Lock answer keys",noRes:"No results. Try a different search or filter.",other:"More files",filesN:"files"},
  ar:{pill:"الحاسب وتقنية المعلومات — مدارس الأجيال العالمية · الدبلومة",title:"مواد الحاسب وتقنية المعلومات",title2:"Computer & ICT Materials",
   sub:"مكتبة تعليمية متكاملة من الصف الأول إلى الثاني عشر، 2025–2026: ملفات الدروس والعروض والاختبارات التفاعلية والفيديوهات وأوراق العمل — جاهزة لكل أسبوع.",
   weeks:"أسبوع",files:"ملف",quizzes:"اختبار تفاعلي",grades:"صف",favs:"المفضلة",
   onlyquiz:"الأسابيع اللي فيها اختبار",foot:"دبلومة الأجيال — الحاسب وتقنية المعلومات · أُعدّت لطلابنا ومعلمينا",
   search:"ابحث عن درس أو أسبوع أو ملف…",all:"الكل",sem1:"الترم الأول",sem2:"الترم الثاني",
   grade:"الصف",week:"أسبوع",open:"عرض الملفات",close:"إخفاء الملفات",quiz:"اختبار تفاعلي",
-  teacher:"المعلم",chooseSem:"اختر الترم",chooseGrade:"اختر الصف الدراسي",home:"الرئيسية",weeksN:"أسبوع",results:"نتائج البحث",lockedKeys:"نماذج الإجابة مقفولة — للمعلم فقط",unlock:"فتح بالرمز",enterPin:"أدخل رمز المعلم",wrongPin:"رمز غير صحيح",lockAgain:"قفل نماذج الإجابة",noRes:"لا توجد نتائج. جرّب بحثًا أو فلترًا مختلفًا.",other:"ملفات إضافية",filesN:"ملف"}
+  teacher:"المعلم",chooseSem:"اختر الترم",gradeFiles:"ملفات الصف وخطة الترم",semFiles:"ملفات الترم",plan:"خطة الترم",chooseGrade:"اختر الصف الدراسي",home:"الرئيسية",weeksN:"أسبوع",results:"نتائج البحث",lockedKeys:"نماذج الإجابة مقفولة — للمعلم فقط",unlock:"فتح بالرمز",enterPin:"أدخل رمز المعلم",wrongPin:"رمز غير صحيح",lockAgain:"قفل نماذج الإجابة",noRes:"لا توجد نتائج. جرّب بحثًا أو فلترًا مختلفًا.",other:"ملفات إضافية",filesN:"ملف"}
 };
 const GROUPS = {
  "Lesson File":["📘 Lesson File","📘 ملف الدرس"],
@@ -246,6 +246,31 @@ function weekCards(list){
   });
   return html + '</div>';
 }
+function otherFor(sem2, grade2){
+  return DATA.other.map(([p,s]) => ['', p.split('/').pop(), p, s]).filter(f => {
+    const q = f[2].split('/');
+    const fSem = q[1] && q[1].includes('first') ? 1 : q[1] && q[1].includes('second') ? 2 : 0;
+    const gm = q[2] ? q[2].match(/G-(\d+)/) : null;
+    const fGrade = gm ? +gm[1] : 0;
+    if (grade2) return fSem === sem2 && fGrade === grade2;
+    return fGrade === 0 && (fSem === sem2 || fSem === 0);
+  });
+}
+function extraCard(files, title, id){
+  if (!files.length) return '';
+  const vis = files.filter(visible);
+  const lockedN = teacherUnlocked ? 0 : files.filter(isAnswer).length;
+  const plan = vis.filter(f => f[2].includes('0-semestar-plan'));
+  const rest = vis.filter(f => !f[2].includes('0-semestar-plan'));
+  const grp = (label, fs) => fs.length ? `<div class="group"><h4>${label}</h4>${fs.map(fileRow).join('')}</div>` : '';
+  return `<div class="grid"><div class="card">
+    <div class="meta"><span class="badge">📌 ${title}</span></div>
+    <div class="sub">${vis.length} ${t('filesN')}</div>
+    <button class="open" onclick="toggleFiles('${id}',this)">${t('open')}</button>
+    <div class="files" id="${id}">${grp('🗓️ '+t('plan'), plan)}${grp('📁 '+title, rest)}
+    ${lockedN?`<div class="locked-row"><span>🔒</span><span class="nm">${t('lockedKeys')} (${lockedN})</span><button class="unlock-btn" onclick="tryUnlock()">${t('unlock')}</button></div>`:''}
+    </div></div></div>`;
+}
 function render(){
   $('teacherBtn').innerHTML = teacherUnlocked ? '🔓 '+t('lockAgain') : '🔒 '+t('teacher');
   const totalVisible = DATA.weeks.reduce((a,w)=>a+w.files.filter(visible).length,0) + DATA.other.map(([p,s])=>['',p.split('/').pop(),p,s]).filter(visible).length;
@@ -266,13 +291,6 @@ function render(){
         <div class="num">0${s2}</div><h3>${t(s2===1?'sem1':'sem2')}</h3>
         <div class="en">${lang==='ar'?(s2===1?'First Semester':'Second Semester'):(s2===1?'الترم الأول':'الترم الثاني')}</div>
         <span class="pill2">${c.w} ${t('weeksN')} · ${c.f.toLocaleString('en-US')} ${t('filesN')}</span></button>`; }).join('') + '</div>';
-    if (DATA.other.length){
-      html += `<h2 class="sec">${t('other')}</h2><div class="grid"><div class="card">` +
-        DATA.other.map(([p,s]) => ['', p.split('/').pop(), p, s]).filter(visible).map(fileRow).join('') +
-        (teacherUnlocked ? '' : (()=>{const n=DATA.other.map(([p,s])=>['',p.split('/').pop(),p,s]).filter(isAnswer).length;
-          return n?`<div class="locked-row"><span>🔒</span><span class="nm">${t('lockedKeys')} (${n})</span><button class="unlock-btn" onclick="tryUnlock()">${t('unlock')}</button></div>`:''})()) +
-        '</div></div>';
-    }
   } else if (!view.grade){
     html = crumbs() + `<h2 class="sec">${t('chooseGrade')}</h2><div class="big-grid">`;
     for (let g=1; g<=12; g++){
@@ -283,11 +301,11 @@ function render(){
         <div class="en">${lang==='ar'?EN_GRADE[g]:AR_GRADE[g]}</div>
         <span class="pill2">${c.w} ${t('weeksN')} · ${c.f.toLocaleString('en-US')} ${t('filesN')}</span></button>`;
     }
-    html += '</div>';
+    html += '</div>' + extraCard(otherFor(view.sem, 0), t('semFiles'), 'extraSem');
   } else {
     const list = DATA.weeks.filter(w => w.sem===view.sem && w.grade===view.grade);
     shown = list.length;
-    html = crumbs() + `<h2 class="sec">${t(view.sem===1?'sem1':'sem2')} · ${lang==='ar'?AR_GRADE[view.grade]:EN_GRADE[view.grade]}</h2>` + weekCards(list);
+    html = crumbs() + `<h2 class="sec">${t(view.sem===1?'sem1':'sem2')} · ${lang==='ar'?AR_GRADE[view.grade]:EN_GRADE[view.grade]}</h2>` + extraCard(otherFor(view.sem, view.grade), t('gradeFiles'), 'extraGrade') + weekCards(list);
   }
   $('list').innerHTML = html;
   $('empty').style.display = shown ? 'none' : 'block';
