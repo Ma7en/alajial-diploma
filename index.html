@@ -105,6 +105,58 @@ body.dark .locked-row{background:#2c1a1a;border-color:#6b2a2a}
 .qr-box2 p{color:#5b6b7c;font-size:14px;word-break:break-all}
 .empty{text-align:center;color:var(--muted);padding:50px 0;font-size:18px}
 footer{text-align:center;color:var(--muted);margin-top:50px;font-size:14px}
+
+/* ===== animations & motion polish ===== */
+html{scroll-behavior:smooth}
+body{transition:background .4s,color .4s}
+@keyframes riseIn{from{opacity:0;transform:translateY(22px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes popIn{0%{opacity:0;transform:scale(.85)}60%{transform:scale(1.04)}100%{opacity:1;transform:scale(1)}}
+@keyframes slideIn{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+html[dir=ltr] .file{animation-name:slideInL}
+@keyframes slideInL{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+@keyframes shine{from{transform:translateX(-160%) skewX(-18deg)}to{transform:translateX(260%) skewX(-18deg)}}
+@keyframes wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+@keyframes pulseGlow{0%,100%{box-shadow:0 0 0 0 rgba(255,197,61,.45)}50%{box-shadow:0 0 0 7px rgba(255,197,61,0)}}
+#list>*{animation:riseIn .55s both}
+.big-card,.card{animation:riseIn .55s both;animation-delay:calc(var(--i,0)*55ms)}
+.card{transition:transform .28s,box-shadow .28s,border-color .28s}
+.card:hover{transform:translateY(-4px);box-shadow:0 16px 38px rgba(18,58,109,.16);border-color:var(--teal)}
+.big-card:active{transform:translateY(-1px) scale(.99)}
+.big-card::before{content:"";position:absolute;top:0;bottom:0;width:45%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent);transform:translateX(-160%) skewX(-18deg);pointer-events:none}
+.big-card:hover::before{animation:shine .9s ease}
+.file{animation:slideIn .4s both;animation-delay:calc(var(--i,0)*28ms);transition:transform .22s,border-color .22s,box-shadow .22s,background .22s}
+.file:hover{transform:translateX(-4px);box-shadow:0 6px 18px rgba(18,58,109,.10)}
+html[dir=ltr] .file:hover{transform:translateX(4px)}
+.file .ic{transition:transform .25s}
+.file:hover .ic{transform:scale(1.18) rotate(-5deg)}
+.act,.open,.tool,.chip,.crumbs button,.unlock-btn,.theme-btn{transition:transform .18s,box-shadow .22s,filter .22s,background .25s,color .25s}
+.act:hover,.open:hover,.unlock-btn:hover{transform:translateY(-2px);filter:brightness(1.08);box-shadow:0 8px 20px rgba(18,58,109,.22)}
+.act:active,.open:active,.tool:active,.chip:active,.unlock-btn:active{transform:translateY(0) scale(.96)}
+.open{position:relative;overflow:hidden}
+.open::after{content:"";position:absolute;top:0;bottom:0;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);transform:translateX(-180%) skewX(-18deg)}
+.open:hover::after{animation:shine .8s ease}
+.tool:hover,.chip:hover,.crumbs button:hover{transform:translateY(-2px);border-color:var(--teal);box-shadow:0 6px 16px rgba(14,149,148,.16)}
+.theme-btn:hover{transform:rotate(18deg) scale(1.08)}
+.badge{animation:popIn .45s both}
+.badge.quizb{animation:popIn .45s both,pulseGlow 2.6s ease-in-out 1s infinite}
+.fav{transition:transform .25s,color .25s}
+.fav:hover{transform:scale(1.25) rotate(12deg)}
+.fav.on{animation:popIn .4s both}
+.search{transition:border-color .25s,box-shadow .25s,transform .25s}
+.search:focus-within{transform:scale(1.012)}
+.search svg{transition:transform .3s,color .3s}
+.search:focus-within svg{transform:rotate(-12deg) scale(1.15);color:var(--teal)}
+h2.sec{animation:slideIn .5s both}
+html[dir=ltr] h2.sec{animation-name:slideInL}
+.crumbs{animation:fadeUp .45s both}
+.locked-row{animation:riseIn .5s both}
+.qr-modal{opacity:0;transition:opacity .25s}
+.qr-modal.show{opacity:1}
+.qr-box2{animation:popIn .38s both}
+.qr-box2 img{animation:fadeUp .5s .1s both}
+.stat b{display:inline-block}
+.hero .pill{animation:fadeUp .7s both,floaty 5s ease-in-out 1s infinite alternate}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
@@ -428,6 +480,13 @@ $('quizBtn').onclick = () => { quizOnly = !quizOnly; $('quizBtn').style.borderCo
   const w=DATA.weeks.find(x=>key(x)===h);
   if(w) view={sem:w.sem, grade:w.grade, week:h}; })();
 applyLang();
+document.querySelectorAll('.stat b').forEach(el=>{
+  const target=parseInt(el.textContent.replace(/[^0-9]/g,''),10); if(!target) return;
+  const t0=performance.now(), dur=1100;
+  (function tick(now){ const p=Math.min(1,(now-t0)/dur), e=1-Math.pow(1-p,3);
+    el.textContent=Math.round(target*e).toLocaleString('en-US');
+    if(p<1) requestAnimationFrame(tick); })(t0);
+});
 </script>
 </body>
 </html>
